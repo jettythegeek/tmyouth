@@ -1,0 +1,111 @@
+"use client";
+
+import type { Variants } from "motion/react";
+import { motion, useAnimation } from "motion/react";
+import type { HTMLAttributes } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useRef } from "react";
+
+import { cn } from "@/lib/utils";
+import { useParentHoverTrigger } from "../use-animated-icon";
+
+export interface DownloadIconHandle {
+  startAnimation: () => void;
+  stopAnimation: () => void;
+}
+
+interface DownloadIconProps extends HTMLAttributes<HTMLSpanElement> {
+  size?: number;
+}
+
+const ARROW_VARIANTS: Variants = {
+  normal: { y: 0 },
+  animate: {
+    y: 2,
+    transition: {
+      type: "spring",
+      stiffness: 200,
+      damping: 10,
+      mass: 1,
+    },
+  },
+};
+
+const DownloadIcon = forwardRef<DownloadIconHandle, DownloadIconProps>(
+  ({ onMouseEnter, onMouseLeave, className, size, ...props }, ref) => {
+    const controls = useAnimation();
+    const isControlledRef = useRef(false);
+    const containerRef = useRef<HTMLSpanElement>(null);
+    const reduceMotion = useParentHoverTrigger(
+      containerRef,
+      () => {
+        if (!isControlledRef.current) controls.start("animate");
+      },
+      () => {
+        if (!isControlledRef.current) controls.start("normal");
+      }
+    );
+
+    useImperativeHandle(ref, () => {
+      isControlledRef.current = true;
+
+      return {
+        startAnimation: () => controls.start("animate"),
+        stopAnimation: () => controls.start("normal"),
+      };
+    });
+
+    const handleMouseEnter = useCallback(
+      (e: React.MouseEvent<HTMLSpanElement>) => {
+        if (isControlledRef.current) {
+          onMouseEnter?.(e);
+        } else {
+          if (!reduceMotion) controls.start("animate");
+        }
+      },
+      [controls, onMouseEnter, reduceMotion]
+    );
+
+    const handleMouseLeave = useCallback(
+      (e: React.MouseEvent<HTMLSpanElement>) => {
+        if (isControlledRef.current) {
+          onMouseLeave?.(e);
+        } else {
+          controls.start("normal");
+        }
+      },
+      [controls, onMouseLeave]
+    );
+
+    return (
+      <span
+        ref={containerRef}
+        className={cn("inline-flex items-center justify-center shrink-0 leading-none", className)}
+        onMouseEnter={handleMouseEnter}
+        onMouseLeave={handleMouseLeave}
+        {...props}
+      >
+        <svg
+          fill="none"
+          height={size ?? "100%"}
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+          width={size ?? "100%"}
+          xmlns="http://www.w3.org/2000/svg"
+        >
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <motion.g animate={controls} variants={ARROW_VARIANTS}>
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" x2="12" y1="15" y2="3" />
+          </motion.g>
+        </svg>
+      </span>
+    );
+  }
+);
+
+DownloadIcon.displayName = "DownloadIcon";
+
+export { DownloadIcon };

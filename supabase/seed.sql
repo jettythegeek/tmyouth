@@ -1,0 +1,33 @@
+-- supabase/seed.sql
+-- Reference script for local development or post-migration bootstrap.
+-- Roles, permissions, site settings, skills, and demo content are seeded via
+-- supabase/migrations/0009_seed_roles_permissions_and_demo.sql.
+--
+-- ============================================================================
+-- HOW TO PROMOTE THE FIRST REGISTERED USER TO SUPER ADMIN (via SQL Editor)
+-- ============================================================================
+-- 1. Sign up the bootstrap user through the app (or Supabase Auth dashboard).
+-- 2. Replace 'user@example.com' below with that user's registered email and run:
+--
+-- insert into public.role_assignments (user_id, role_id, scope_type)
+-- select u.id, r.id, 'global'
+-- from auth.users u
+-- cross join public.roles r
+-- where lower(u.email) = lower('user@example.com')
+--   and r.slug = 'super_admin'
+--   and not exists (
+--     select 1
+--     from public.role_assignments ra
+--     where ra.user_id = u.id
+--       and ra.role_id = r.id
+--       and ra.revoked_at is null
+--   );
+--
+-- Optional: If you also want that bootstrap account to be marked as a verified member:
+-- update public.member_profiles
+-- set membership_status = 'verified',
+--     membership_number = coalesce(
+--       membership_number,
+--       'TPYA-' || lpad(nextval('public.tpya_member_number_seq')::text, 6, '0')
+--     )
+-- where id = (select id from auth.users where lower(email) = lower('user@example.com'));
