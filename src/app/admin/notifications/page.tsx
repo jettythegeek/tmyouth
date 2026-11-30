@@ -54,8 +54,8 @@ export default async function AdminNotificationsPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Targeted Notifications & Broadcasts"
-        description="Send in-app alerts to all verified members, holders of a specific role, or an individual member. Every dispatch is logged to the audit trail."
+        title="Targeted Notifications & Push Broadcasts"
+        description="Send in-app and Web Push notifications to subscribed devices, verified members, holders of a specific role, or an individual member. Every dispatch is logged to the audit trail."
         breadcrumbs={[
           { label: "Admin", href: "/admin/overview" },
           { label: "Broadcasts" },
@@ -68,10 +68,10 @@ export default async function AdminNotificationsPage({
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="size-5 text-forest" aria-hidden="true" />
-            <span>Dispatch In-App Notification</span>
+            <span>Dispatch In-App &amp; Push Notification</span>
           </CardTitle>
           <CardDescription>
-            Choose a target audience and write a concise message with an optional portal link.
+            Choose a target audience and write a concise message with an optional portal link. Subscribed phones and browsers receive a live Web Push alert immediately.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -84,6 +84,7 @@ export default async function AdminNotificationsPage({
                 name="target_type"
                 defaultValue="verified_members"
                 options={[
+                  { value: "all_push_subscribers", label: "All Subscribed Devices + Verified Members" },
                   { value: "verified_members", label: "All Verified Members" },
                   { value: "role", label: "Holders of a Specific Role" },
                   { value: "single_member", label: "Single Member" },

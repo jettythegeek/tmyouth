@@ -174,18 +174,21 @@ export default async function AdminOpportunitiesPage({
                 placeholder="Full opportunity details (min 20 characters)..."
               />
             </FormField>
-            <div className="flex flex-wrap gap-6 sm:col-span-2">
+            <div className="flex flex-wrap gap-x-6 gap-y-2.5 sm:col-span-2">
               <label className="inline-flex items-center gap-2 text-sm text-ink">
                 <input
                   type="checkbox"
                   name="is_featured"
-                  className="size-4 accent-forest"
+                  className="size-4 shrink-0 accent-forest"
                 />
                 <span>Feature at top of board</span>
               </label>
             </div>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Publishing...">
+              <ActionSubmitButton
+                pendingLabel="Publishing..."
+                className="w-full sm:w-auto"
+              >
                 Publish Official Opportunity
               </ActionSubmitButton>
             </div>
@@ -193,7 +196,10 @@ export default async function AdminOpportunitiesPage({
         </CardContent>
       </Card>
 
-      <nav aria-label="Opportunity status filter" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Opportunity status filter"
+        className="flex-wrap-balance flex gap-2"
+      >
         {STATUS_TABS.map((tab) => (
           <Link
             key={tab.key}
@@ -220,10 +226,10 @@ export default async function AdminOpportunitiesPage({
             const isExpired = isDeadlinePassed(opp.deadline);
             return (
               <Card key={opp.id}>
-                <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>{opp.title}</CardTitle>
+                      <CardTitle className="break-words">{opp.title}</CardTitle>
                       <StatusBadge status={opp.status} />
                       {opp.is_featured && (
                         <Badge variant="gold">
@@ -242,7 +248,7 @@ export default async function AdminOpportunitiesPage({
                     </CardDescription>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2">
                     <form action={toggleFeatureOpportunityAction}>
                       <input type="hidden" name="id" value={opp.id} />
                       <input
@@ -278,7 +284,7 @@ export default async function AdminOpportunitiesPage({
                 </CardHeader>
 
                 <CardContent className="space-y-3">
-                  <p className="text-sm text-ink whitespace-pre-line">
+                  <p className="text-sm text-ink break-words whitespace-pre-line">
                     {opp.description}
                   </p>
                   <p className="text-xs text-muted">
@@ -311,7 +317,11 @@ export default async function AdminOpportunitiesPage({
                           placeholder="Reason for rejecting this submission..."
                         />
                       </FormField>
-                      <ActionSubmitButton variant="danger" size="sm">
+                      <ActionSubmitButton
+                        variant="danger"
+                        size="sm"
+                        className="w-full shrink-0 sm:w-auto"
+                      >
                         Reject
                       </ActionSubmitButton>
                     </form>

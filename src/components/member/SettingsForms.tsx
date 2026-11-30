@@ -83,6 +83,7 @@ export function NotificationPreferencesForm({
   prefs,
 }: {
   prefs: {
+    push_enabled: boolean;
     email_enabled: boolean;
     sms_enabled: boolean;
     whatsapp_enabled: boolean;
@@ -90,6 +91,7 @@ export function NotificationPreferencesForm({
     in_app_events: boolean;
     in_app_opportunities: boolean;
     in_app_marketplace: boolean;
+    in_app_messages: boolean;
   };
 }) {
   const [state, formAction, isPending] = useActionState(
@@ -98,6 +100,11 @@ export function NotificationPreferencesForm({
   );
 
   const items: { name: keyof typeof prefs; label: string; desc: string }[] = [
+    {
+      name: "push_enabled",
+      label: "Push Notifications (All Devices)",
+      desc: "Deliver instant web & mobile push alerts to your subscribed devices.",
+    },
     {
       name: "email_enabled",
       label: "Email Notifications",
@@ -115,23 +122,28 @@ export function NotificationPreferencesForm({
     },
     {
       name: "in_app_announcements",
-      label: "In-App Announcements",
-      desc: "Show announcement alerts in your portal inbox.",
+      label: "Announcements",
+      desc: "Show announcement alerts in your inbox and push feed.",
     },
     {
       name: "in_app_events",
-      label: "In-App Event Reminders",
-      desc: "Updates on upcoming events and RSVP changes.",
+      label: "Event Reminders",
+      desc: "Updates on new community events and RSVP changes.",
     },
     {
       name: "in_app_opportunities",
-      label: "In-App Opportunity Alerts",
-      desc: "Moderation updates and curated opportunity notices.",
+      label: "Opportunity Alerts",
+      desc: "New published opportunities and submission updates.",
     },
     {
       name: "in_app_marketplace",
-      label: "In-App Marketplace Alerts",
-      desc: "Updates on your business profile and product listings.",
+      label: "Marketplace Updates",
+      desc: "Updates on your business profile, listings, and buyer enquiries.",
+    },
+    {
+      name: "in_app_messages",
+      label: "Buyer & Seller Messages",
+      desc: "Instant alerts when someone messages you to buy or replies to your enquiry.",
     },
   ];
 

@@ -440,6 +440,28 @@ export const listingReportSchema = z.object({
   details: z.string().trim().max(1000).optional().or(z.literal("")),
 });
 
+export const marketplaceBuyerMessageSchema = z.object({
+  business_id: z.string().uuid("Invalid business selected."),
+  listing_id: z.string().uuid().optional().nullable(),
+  buyer_name: z.string().trim().max(120).optional().or(z.literal("")),
+  buyer_contact: z.string().trim().max(140).optional().or(z.literal("")),
+  subject: z.string().trim().max(160).optional().or(z.literal("")),
+  message: z
+    .string()
+    .trim()
+    .min(5, "Write a short message about what you'd like to buy or ask (at least 5 characters).")
+    .max(2000, "Message must be 2000 characters or shorter."),
+});
+
+export const marketplaceReplySchema = z.object({
+  conversation_id: z.string().uuid("Invalid conversation ID."),
+  body: z
+    .string()
+    .trim()
+    .min(1, "Please type a reply message.")
+    .max(2000, "Message must be 2000 characters or shorter."),
+});
+
 export const contactEnquirySchema = z.object({
   sender_name: z.string().trim().min(2, "Your name is required.").max(120),
   sender_contact: z

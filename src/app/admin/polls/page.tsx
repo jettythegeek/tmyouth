@@ -174,12 +174,12 @@ export default async function AdminPollsPage({
               <input
                 type="checkbox"
                 name="open_immediately"
-                className="size-4 accent-forest"
+                className="size-4 shrink-0 accent-forest"
               />
               <span>Open poll immediately</span>
             </label>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Creating poll...">
+              <ActionSubmitButton pendingLabel="Creating poll..." className="w-full sm:w-auto">
                 Create Poll
               </ActionSubmitButton>
             </div>
@@ -203,10 +203,10 @@ export default async function AdminPollsPage({
             );
             return (
               <Card key={poll.id}>
-                <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>{poll.title}</CardTitle>
+                      <CardTitle className="break-words">{poll.title}</CardTitle>
                       <StatusBadge status={poll.status} />
                       <Badge variant="neutral">{totalVotes} votes</Badge>
                     </div>
@@ -216,7 +216,7 @@ export default async function AdminPollsPage({
                     </CardDescription>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2">
                     {poll.status === "draft" && (
                       <form action={transitionPollStatusAction}>
                         <input type="hidden" name="poll_id" value={poll.id} />
@@ -249,7 +249,7 @@ export default async function AdminPollsPage({
 
                 <CardContent className="space-y-2">
                   {poll.description && (
-                    <p className="text-sm text-muted">{poll.description}</p>
+                    <p className="text-sm text-muted break-words">{poll.description}</p>
                   )}
                   <ul className="space-y-2">
                     {opts.map((opt) => {
@@ -262,10 +262,10 @@ export default async function AdminPollsPage({
                           className="rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-medium text-ink">
+                            <span className="min-w-0 break-words font-medium text-ink">
                               {opt.label}
                             </span>
-                            <span className="text-xs font-semibold text-muted">
+                            <span className="shrink-0 whitespace-nowrap text-xs font-semibold tabular-nums text-muted">
                               {count} ({pct}%)
                             </span>
                           </div>

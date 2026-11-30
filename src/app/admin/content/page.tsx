@@ -99,7 +99,10 @@ export default async function AdminContentPage({
               />
             </FormField>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Creating page...">
+              <ActionSubmitButton
+                pendingLabel="Creating page..."
+                className="w-full sm:w-auto"
+              >
                 Create Draft Page
               </ActionSubmitButton>
             </div>
@@ -119,19 +122,19 @@ export default async function AdminContentPage({
             const sectionsText = JSON.stringify(page.sections ?? [], null, 2);
             return (
               <Card key={page.id}>
-                <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>{page.title}</CardTitle>
+                      <CardTitle className="break-words">{page.title}</CardTitle>
                       <StatusBadge status={page.status} />
                     </div>
-                    <CardDescription>
-                      Slug: <code>/{page.slug}</code> · Updated{" "}
+                    <CardDescription className="break-words">
+                      Slug: <code className="break-all">/{page.slug}</code> · Updated{" "}
                       {formatDateTime(page.updated_at)}
                     </CardDescription>
                   </div>
 
-                  <div className="flex flex-wrap gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2">
                     {page.status === "draft" && (
                       <form action={transitionCmsPageAction}>
                         <input type="hidden" name="id" value={page.id} />
@@ -197,7 +200,11 @@ export default async function AdminContentPage({
                       <Textarea name="body_text" rows={4} defaultValue={sectionsText} />
                     </FormField>
                     <div className="sm:col-span-2">
-                      <ActionSubmitButton variant="secondary" size="sm">
+                      <ActionSubmitButton
+                        variant="secondary"
+                        size="sm"
+                        className="w-full sm:w-auto"
+                      >
                         Save Edits
                       </ActionSubmitButton>
                     </div>
@@ -222,7 +229,11 @@ export default async function AdminContentPage({
                           placeholder="Reason for returning to author..."
                         />
                       </FormField>
-                      <ActionSubmitButton variant="danger" size="sm">
+                      <ActionSubmitButton
+                        variant="danger"
+                        size="sm"
+                        className="w-full shrink-0 sm:w-auto"
+                      >
                         Reject Page
                       </ActionSubmitButton>
                     </form>

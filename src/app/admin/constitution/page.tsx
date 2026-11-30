@@ -147,7 +147,10 @@ export default async function AdminConstitutionPage({
               />
             </FormField>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Creating draft...">
+              <ActionSubmitButton
+                pendingLabel="Creating draft..."
+                className="w-full sm:w-auto"
+              >
                 Create Draft Version
               </ActionSubmitButton>
             </div>
@@ -170,9 +173,9 @@ export default async function AdminConstitutionPage({
             return (
               <Card key={ver.id}>
                 <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>
+                      <CardTitle className="break-words">
                         {ver.version_label} — {ver.title}
                       </CardTitle>
                       <StatusBadge status={ver.status} />
@@ -193,23 +196,24 @@ export default async function AdminConstitutionPage({
                   </div>
 
                   {canApprove && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex shrink-0 flex-wrap gap-2">
                       {!ver.is_immutable && ver.status !== "published" && (
-                        <form action={publishConstitutionVersionAction}>
+                        <form action={publishConstitutionVersionAction} className="w-full sm:w-auto">
                           <input type="hidden" name="version_id" value={ver.id} />
                           <ActionSubmitButton
                             variant="primary"
                             size="sm"
                             pendingLabel="Publishing..."
+                            className="w-full sm:w-auto"
                           >
                             Publish Immutable Version
                           </ActionSubmitButton>
                         </form>
                       )}
                       {ver.status === "published" && (
-                        <form action={archiveConstitutionVersionAction}>
+                        <form action={archiveConstitutionVersionAction} className="w-full sm:w-auto">
                           <input type="hidden" name="version_id" value={ver.id} />
-                          <ActionSubmitButton variant="outline" size="sm">
+                          <ActionSubmitButton variant="outline" size="sm" className="w-full sm:w-auto">
                             Archive Version
                           </ActionSubmitButton>
                         </form>
@@ -224,7 +228,7 @@ export default async function AdminConstitutionPage({
                     aria-label={`Preview of ${ver.version_label}`}
                     className="rounded-xl border border-border bg-canvas p-4 sm:p-5 space-y-4"
                   >
-                    <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2">
                       <h4 className="font-display text-sm font-bold uppercase tracking-wider text-forest-dark">
                         Structured Document Preview
                       </h4>
@@ -256,11 +260,11 @@ export default async function AdminConstitutionPage({
                             className="rounded-xl border border-border bg-surface p-3.5 space-y-1.5"
                           >
                             <div className="flex items-start justify-between gap-2">
-                              <h5 className="font-display font-semibold text-ink">
+                              <h5 className="min-w-0 flex-1 break-words font-display font-semibold text-ink">
                                 {article.article_number}: {article.title}
                               </h5>
                               {!ver.is_immutable && (
-                                <form action={deleteConstitutionArticleAction}>
+                                <form action={deleteConstitutionArticleAction} className="shrink-0">
                                   <input
                                     type="hidden"
                                     name="article_id"
@@ -362,7 +366,7 @@ export default async function AdminConstitutionPage({
                             placeholder="Full article clauses..."
                           />
                         </FormField>
-                        <ActionSubmitButton variant="secondary" size="sm">
+                        <ActionSubmitButton variant="secondary" size="sm" className="w-full sm:w-auto">
                           Add Article
                         </ActionSubmitButton>
                       </form>
@@ -408,7 +412,7 @@ export default async function AdminConstitutionPage({
                             placeholder="Describe what changed and approval resolution..."
                           />
                         </FormField>
-                        <ActionSubmitButton variant="outline" size="sm">
+                        <ActionSubmitButton variant="outline" size="sm" className="w-full sm:w-auto">
                           Add Amendment Record
                         </ActionSubmitButton>
                       </form>

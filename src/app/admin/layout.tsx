@@ -54,7 +54,7 @@ export default async function AdminLayout({
       navItems={filteredNav}
       bottomTabItems={filteredBottomTabs}
     >
-      <div className="mx-auto w-full max-w-6xl space-y-6">{children}</div>
+      <div className="mx-auto w-full min-w-0 max-w-6xl space-y-6">{children}</div>
     </PortalShell>
   );
 }

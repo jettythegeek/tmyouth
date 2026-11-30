@@ -119,7 +119,10 @@ export default async function AdminApplicationsPage({
         errorMessage={errorMessage || error?.message}
       />
 
-      <nav aria-label="Application status filter" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Application status filter"
+        className="flex-wrap-balance flex gap-2"
+      >
         {STATUS_TABS.map((tab) => {
           const active = activeStatus === tab.key;
           return (
@@ -211,9 +214,9 @@ export default async function AdminApplicationsPage({
                         fullName.slice(0, 2).toUpperCase()
                       )}
                     </div>
-                    <div className="min-w-0 space-y-1">
+                    <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle>{fullName}</CardTitle>
+                        <CardTitle className="break-words">{fullName}</CardTitle>
                         {username && (
                           <Badge variant="neutral">@{username}</Badge>
                         )}
@@ -224,7 +227,7 @@ export default async function AdminApplicationsPage({
                           </Badge>
                         )}
                       </div>
-                      <CardDescription>
+                      <CardDescription className="break-all">
                         Submitted:{" "}
                         {formatDateTime(app.submitted_at || app.created_at)}
                         {realEmail ? ` · ${realEmail}` : " · No email"}
@@ -232,12 +235,13 @@ export default async function AdminApplicationsPage({
                     </div>
                   </div>
                   {app.status === "submitted" && (
-                    <form action={markUnderReviewAction}>
+                    <form action={markUnderReviewAction} className="shrink-0">
                       <input type="hidden" name="application_id" value={app.id} />
                       <ActionSubmitButton
                         variant="secondary"
                         size="sm"
                         pendingLabel="Updating..."
+                        className="w-full sm:w-auto"
                       >
                         Mark Under Review
                       </ActionSubmitButton>
@@ -247,28 +251,28 @@ export default async function AdminApplicationsPage({
 
                 <CardContent className="space-y-5">
                   <dl className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas p-4 text-sm sm:grid-cols-2 lg:grid-cols-4">
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Estate Address
                       </dt>
-                      <dd className="mt-0.5 font-medium text-ink">
+                      <dd className="mt-0.5 break-words font-medium text-ink">
                         House {houseNo}, {street}
                         {priv?.estate_zone ? ` (${priv.estate_zone})` : ""}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Residency Status
                       </dt>
-                      <dd className="mt-0.5 font-medium text-ink">
+                      <dd className="mt-0.5 break-words font-medium text-ink">
                         {String(residency).replaceAll("_", " ")}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Phone, WhatsApp &amp; DOB
                       </dt>
-                      <dd className="mt-0.5 font-medium text-ink">
+                      <dd className="mt-0.5 break-words font-medium text-ink">
                         {phone}
                         {priv?.whatsapp_number &&
                         priv.whatsapp_number !== phone
@@ -280,20 +284,20 @@ export default async function AdminApplicationsPage({
                           : ""}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Occupation / Industry
                       </dt>
-                      <dd className="mt-0.5 font-medium text-ink">
+                      <dd className="mt-0.5 break-words font-medium text-ink">
                         {profile?.occupation || "Unspecified"}
                         {profile?.industry ? ` (${profile.industry})` : ""}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Academics &amp; Employment
                       </dt>
-                      <dd className="mt-0.5 text-ink">
+                      <dd className="mt-0.5 break-words text-ink">
                         {academicKey
                           ? ACADEMIC_LEVEL_LABELS[academicKey] ?? academicKey
                           : "—"}
@@ -305,11 +309,11 @@ export default async function AdminApplicationsPage({
                           : ""}
                       </dd>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Emergency &amp; State
                       </dt>
-                      <dd className="mt-0.5 text-ink">
+                      <dd className="mt-0.5 break-words text-ink">
                         {priv?.emergency_contact_name ||
                         priv?.emergency_contact_phone
                           ? `${priv?.emergency_contact_name ?? ""} ${priv?.emergency_contact_phone ?? ""}`.trim()
@@ -319,11 +323,11 @@ export default async function AdminApplicationsPage({
                           : ""}
                       </dd>
                     </div>
-                    <div className="sm:col-span-2">
+                    <div className="min-w-0 sm:col-span-2">
                       <dt className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Bio &amp; Interests
                       </dt>
-                      <dd className="mt-0.5 text-ink">
+                      <dd className="mt-0.5 break-words text-ink">
                         {profile?.bio || "No bio provided."}
                         {profile?.interests && profile.interests.length > 0
                           ? ` · Interests: ${profile.interests.join(", ")}`

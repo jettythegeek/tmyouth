@@ -22,6 +22,7 @@ import {
 } from "@/components/icons";
 import { MobileDrawer } from "./MobileDrawer";
 import { TpyaBrandMark } from "./TpyaBrandMark";
+import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { buttonStyles } from "../ui/button-styles";
 import {
   PageTransition,
@@ -351,6 +352,7 @@ export function PublicShell({
               <p className="max-w-sm text-sm leading-relaxed text-dark-muted">
                 Connecting and empowering progressive youth across Trademore Estate, Ubani, Umuahia through verified membership, enterprise, and civic leadership.
               </p>
+              <InstallAppButton label="Install TPYA App (Offline Ready)" />
             </div>
 
             <div className="space-y-3 md:col-span-4">

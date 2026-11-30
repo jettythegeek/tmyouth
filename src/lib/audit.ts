@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { sendPushToUsers, type PushCategory } from "@/lib/push";
 import type { Json } from "@/types/database";
 
 export async function recordAuditLog({
@@ -42,12 +43,14 @@ export async function createNotification({
   body,
   category = "system",
   linkUrl = null,
+  sendPush = true,
 }: {
   userId: string;
   title: string;
   body: string;
   category?: string;
   linkUrl?: string | null;
+  sendPush?: boolean;
 }) {
   const supabase = await createClient();
   const { error } = await supabase.from("notifications").insert({
@@ -60,5 +63,33 @@ export async function createNotification({
 
   if (error) {
     console.error("Failed to create notification:", error.message);
+  }
+
+  if (sendPush) {
+    const validCategories = new Set<PushCategory>([
+      "announcements",
+      "opportunities",
+      "events",
+      "marketplace",
+      "messages",
+      "membership",
+      "system",
+    ]);
+    const pushCategory: PushCategory = validCategories.has(
+      category as PushCategory,
+    )
+      ? (category as PushCategory)
+      : "system";
+
+    await sendPushToUsers({
+      userIds: [userId],
+      category: pushCategory,
+      payload: {
+        title,
+        body,
+        url: linkUrl || "/member/notifications",
+        category: pushCategory,
+      },
+    });
   }
 }

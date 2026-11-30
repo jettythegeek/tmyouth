@@ -44,16 +44,16 @@ function CohortCard({
                 key={bucket.label}
                 className="flex items-center justify-between gap-3 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm"
               >
-                <span className="font-medium text-ink capitalize">
+                <span className="min-w-0 break-words font-medium text-ink capitalize">
                   {bucket.label.replaceAll("_", " ")}
                 </span>
                 {bucket.suppressed ? (
-                  <Badge variant="warning">
+                  <Badge variant="warning" className="shrink-0">
                     <Lock className="size-3" aria-hidden="true" />
                     <span>{bucket.displayCount}</span>
                   </Badge>
                 ) : (
-                  <Badge variant="forest">
+                  <Badge variant="forest" className="shrink-0">
                     {typeof bucket.count === "number" ? (
                       <AnimatedNumber value={bucket.count} />
                     ) : (
@@ -198,7 +198,7 @@ export default async function AdminAnalyticsPage() {
               />
             ) : (
               <Card>
-                <CardHeader>
+                <CardHeader className="pb-4 sm:pb-6">
                   <CardTitle className="text-base">Residency Status</CardTitle>
                   <CardDescription>
                     Requires <code>members.view_private</code> permission to view aggregate residency classifications.

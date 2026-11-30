@@ -1,4 +1,4 @@
-import { LogOut, ShieldCheck } from "@/components/icons";
+import { Bell, ShieldCheck } from "@/components/icons";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
@@ -8,8 +8,9 @@ import {
   DirectoryPrivacyForm,
   NotificationPreferencesForm,
 } from "@/components/member/SettingsForms";
+import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
+import { SignOutButton } from "@/components/pwa/SignOutButton";
 import {
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -37,6 +38,7 @@ export default async function MemberSettingsPage() {
   ]);
 
   const prefs = {
+    push_enabled: notifPrefs?.push_enabled ?? true,
     email_enabled: notifPrefs?.email_enabled ?? true,
     sms_enabled: notifPrefs?.sms_enabled ?? false,
     whatsapp_enabled: notifPrefs?.whatsapp_enabled ?? false,
@@ -44,6 +46,7 @@ export default async function MemberSettingsPage() {
     in_app_events: notifPrefs?.in_app_events ?? true,
     in_app_opportunities: notifPrefs?.in_app_opportunities ?? true,
     in_app_marketplace: notifPrefs?.in_app_marketplace ?? true,
+    in_app_messages: notifPrefs?.in_app_messages ?? true,
   };
 
   return (
@@ -71,6 +74,22 @@ export default async function MemberSettingsPage() {
             showEmailInDirectory={ctx.profile?.show_email_in_directory ?? false}
             showPhoneInDirectory={ctx.profile?.show_phone_in_directory ?? false}
           />
+        </CardContent>
+      </Card>
+
+      {/* Free Push Notifications (Device Subscription) */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Bell className="size-5 text-forest" aria-hidden="true" />
+            <span>Push Notifications on This Device</span>
+          </CardTitle>
+          <CardDescription>
+            Enable free browser &amp; mobile push alerts so you never miss new announcements, opportunities, events, or buyer/seller marketplace messages.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <PushNotificationManager signedIn />
         </CardContent>
       </Card>
 
@@ -129,12 +148,7 @@ export default async function MemberSettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <form action="/auth/signout" method="post">
-            <Button type="submit" variant="danger" className="w-full sm:w-auto">
-              <LogOut className="size-4 shrink-0" aria-hidden="true" />
-              <span>Sign Out</span>
-            </Button>
-          </form>
+          <SignOutButton />
         </CardContent>
       </Card>
     </div>

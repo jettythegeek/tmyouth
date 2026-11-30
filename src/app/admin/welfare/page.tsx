@@ -129,8 +129,8 @@ export default async function AdminWelfarePage({
             const caseNotes = notesByCase.get(wc.id) ?? [];
             return (
               <Card key={wc.id}>
-                <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="forest">{wc.reference_number}</Badge>
                       <StatusBadge status={wc.status} />
@@ -144,7 +144,7 @@ export default async function AdminWelfarePage({
                         Urgency: {wc.urgency}
                       </Badge>
                     </div>
-                    <CardTitle>{wc.subject}</CardTitle>
+                    <CardTitle className="break-words">{wc.subject}</CardTitle>
                     <CardDescription>
                       Opened {formatDateTime(wc.created_at)}
                       {wc.assigned_to
@@ -155,13 +155,14 @@ export default async function AdminWelfarePage({
 
                   <form
                     action={updateWelfareCaseAction}
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex w-full flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center md:w-auto md:shrink-0"
                   >
                     <input type="hidden" name="case_id" value={wc.id} />
                     <Select
                       name="status"
                       aria-label={`Status for ${wc.reference_number}`}
                       defaultValue={wc.status}
+                      className="sm:!w-36"
                       options={[
                         { value: "open", label: "Open" },
                         { value: "assigned", label: "Assigned" },
@@ -175,11 +176,15 @@ export default async function AdminWelfarePage({
                         type="checkbox"
                         name="assign_to_self"
                         defaultChecked={wc.assigned_to === ctx.user.id}
-                        className="size-4 accent-forest"
+                        className="size-4 shrink-0 accent-forest"
                       />
                       <span>Assign to me</span>
                     </label>
-                    <ActionSubmitButton variant="outline" size="sm">
+                    <ActionSubmitButton
+                      variant="outline"
+                      size="sm"
+                      className="w-full sm:w-auto sm:shrink-0"
+                    >
                       Save Case
                     </ActionSubmitButton>
                   </form>
@@ -246,19 +251,23 @@ export default async function AdminWelfarePage({
                         placeholder="Record case assessment, follow-up, or member guidance..."
                       />
                     </FormField>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+                    <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                      <label className="inline-flex items-start gap-2 text-sm font-medium text-ink">
                         <input
                           type="checkbox"
                           name="is_private_officer_note"
                           defaultChecked
-                          className="size-4 accent-forest"
+                          className="mt-0.5 size-4 shrink-0 accent-forest"
                         />
                         <span>
                           Private officer-only note (hidden from member)
                         </span>
                       </label>
-                      <ActionSubmitButton variant="primary" size="sm">
+                      <ActionSubmitButton
+                        variant="primary"
+                        size="sm"
+                        className="w-full sm:w-auto sm:shrink-0"
+                      >
                         Post Note
                       </ActionSubmitButton>
                     </div>

@@ -121,7 +121,11 @@ export default async function AdminMembersPage({
         actions={
           <a
             href="/api/admin/export/members"
-            className={buttonStyles({ variant: "outline", size: "sm" })}
+            className={buttonStyles({
+              variant: "outline",
+              size: "sm",
+              className: "w-full sm:w-auto",
+            })}
           >
             <Download className="size-4" aria-hidden="true" />
             <span>Export Members CSV</span>
@@ -217,10 +221,10 @@ export default async function AdminMembersPage({
                   render: (row: NonNullable<typeof members>[number]) => {
                     const priv = privateMap.get(row.id);
                     return (
-                      <div className="text-xs text-muted space-y-0.5">
-                        <p>{priv?.email || "—"}</p>
+                      <div className="min-w-0 text-xs text-muted space-y-0.5">
+                        <p className="break-all">{priv?.email || "—"}</p>
                         <p>{priv?.phone || "No phone"}</p>
-                        <p>
+                        <p className="break-words">
                           {priv?.street_name
                             ? `House ${priv.house_number ?? "?"}, ${priv.street_name}`
                             : "Address pending"}
@@ -239,25 +243,23 @@ export default async function AdminMembersPage({
                   render: (row: NonNullable<typeof members>[number]) => (
                     <form
                       action={updateMemberStatusAction}
-                      className="flex flex-col gap-2 min-w-[220px]"
+                      className="flex w-full flex-col gap-2 sm:min-w-[220px]"
                     >
                       <input type="hidden" name="user_id" value={row.id} />
-                      <div className="flex gap-1.5">
-                        <Select
-                          name="new_status"
-                          aria-label={`New status for ${row.full_name || "member"}`}
-                          defaultValue={
-                            row.membership_status === "verified"
-                              ? "suspended"
-                              : "verified"
-                          }
-                          options={[
-                            { value: "verified", label: "Verified" },
-                            { value: "suspended", label: "Suspended" },
-                            { value: "inactive", label: "Inactive" },
-                          ]}
-                        />
-                      </div>
+                      <Select
+                        name="new_status"
+                        aria-label={`New status for ${row.full_name || "member"}`}
+                        defaultValue={
+                          row.membership_status === "verified"
+                            ? "suspended"
+                            : "verified"
+                        }
+                        options={[
+                          { value: "verified", label: "Verified" },
+                          { value: "suspended", label: "Suspended" },
+                          { value: "inactive", label: "Inactive" },
+                        ]}
+                      />
                       <Input
                         name="reason"
                         required
@@ -268,6 +270,7 @@ export default async function AdminMembersPage({
                         variant="outline"
                         size="sm"
                         pendingLabel="Saving..."
+                        className="w-full sm:w-auto"
                       >
                         Update Status
                       </ActionSubmitButton>
@@ -288,7 +291,7 @@ export default async function AdminMembersPage({
 
       {!canManageStatus && (
         <Card>
-          <CardHeader>
+          <CardHeader className="pb-4 sm:pb-6">
             <CardTitle className="text-base">Read-Only Member View</CardTitle>
             <CardDescription>
               Updating member status (Verified / Suspended / Inactive) requires the{" "}

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
 import type { Database } from "@/types/database";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
+import { RevealGroup } from "@/components/animate-ui";
 import { PollVoteForm } from "@/components/member/PollVoteForm";
 import {
   Badge,
@@ -141,7 +142,8 @@ export default async function MemberPollsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {polls.map((poll) => {
+          <RevealGroup holdDelay={55}>
+            {polls.map((poll) => {
             const pollOptions = (optionsByPoll.get(poll.id) ?? []).map((opt) => ({
               id: opt.id,
               label: opt.label,
@@ -209,6 +211,7 @@ export default async function MemberPollsPage() {
               </Card>
             );
           })}
+          </RevealGroup>
         </div>
       )}
     </div>

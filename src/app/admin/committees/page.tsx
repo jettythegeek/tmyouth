@@ -146,7 +146,10 @@ export default async function AdminCommitteesPage({
               />
             </FormField>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Creating...">
+              <ActionSubmitButton
+                pendingLabel="Creating..."
+                className="w-full sm:w-auto"
+              >
                 Create Committee
               </ActionSubmitButton>
             </div>
@@ -215,21 +218,21 @@ export default async function AdminCommitteesPage({
                 key: "actions",
                 header: "Decision",
                 render: (row) => (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     {row.status !== "approved" && (
-                      <form action={decideCommitteeMemberAction}>
+                      <form action={decideCommitteeMemberAction} className="w-full sm:w-auto">
                         <input type="hidden" name="membership_id" value={row.id} />
                         <input type="hidden" name="next_status" value="approved" />
-                        <ActionSubmitButton variant="primary" size="sm">
+                        <ActionSubmitButton variant="primary" size="sm" className="w-full sm:w-auto">
                           Approve
                         </ActionSubmitButton>
                       </form>
                     )}
                     {row.status === "pending" && (
-                      <form action={decideCommitteeMemberAction}>
+                      <form action={decideCommitteeMemberAction} className="w-full sm:w-auto">
                         <input type="hidden" name="membership_id" value={row.id} />
                         <input type="hidden" name="next_status" value="rejected" />
-                        <ActionSubmitButton variant="danger" size="sm">
+                        <ActionSubmitButton variant="danger" size="sm" className="w-full sm:w-auto">
                           Reject
                         </ActionSubmitButton>
                       </form>

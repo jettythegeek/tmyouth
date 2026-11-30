@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { sendPushToUsers } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl } from "@/components/admin";
 
@@ -34,10 +35,13 @@ export async function approveApplicationAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("approve_membership_application", {
-    p_application_id: parsed.data.application_id,
-    p_notes: parsed.data.notes || undefined,
-  });
+  const { data: approvalData, error } = await supabase.rpc(
+    "approve_membership_application",
+    {
+      p_application_id: parsed.data.application_id,
+      p_notes: parsed.data.notes || undefined,
+    },
+  );
 
   if (error) {
     redirect(
@@ -45,6 +49,25 @@ export async function approveApplicationAction(formData: FormData) {
         error: error.message,
       }),
     );
+  }
+
+  const approved = (approvalData ?? {}) as {
+    user_id?: string;
+    membership_number?: string;
+  };
+  if (approved.user_id) {
+    await sendPushToUsers({
+      userIds: [approved.user_id],
+      category: "membership",
+      payload: {
+        title: "TPYA Membership Approved",
+        body: approved.membership_number
+          ? `Welcome to TPYA! Your membership number is ${approved.membership_number}. View your digital ID card now.`
+          : "Your TPYA membership application has been approved!",
+        url: "/member/membership",
+        category: "membership",
+      },
+    });
   }
 
   revalidatePath("/admin/applications");
@@ -74,6 +97,12 @@ export async function requestClarificationAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const { data: appRow } = await supabase
+    .from("membership_applications")
+    .select("user_id")
+    .eq("id", parsed.data.application_id)
+    .maybeSingle();
+
   const { error } = await supabase.rpc("request_application_clarification", {
     p_application_id: parsed.data.application_id,
     p_note: parsed.data.note,
@@ -85,6 +114,19 @@ export async function requestClarificationAction(formData: FormData) {
         error: error.message,
       }),
     );
+  }
+
+  if (appRow?.user_id) {
+    await sendPushToUsers({
+      userIds: [appRow.user_id],
+      category: "membership",
+      payload: {
+        title: "Clarification Requested on Your TPYA Application",
+        body: parsed.data.note.slice(0, 180),
+        url: "/member/membership",
+        category: "membership",
+      },
+    });
   }
 
   revalidatePath("/admin/applications");
@@ -113,6 +155,12 @@ export async function rejectApplicationAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const { data: appRow } = await supabase
+    .from("membership_applications")
+    .select("user_id")
+    .eq("id", parsed.data.application_id)
+    .maybeSingle();
+
   const { error } = await supabase.rpc("reject_membership_application", {
     p_application_id: parsed.data.application_id,
     p_reason: parsed.data.note,
@@ -124,6 +172,19 @@ export async function rejectApplicationAction(formData: FormData) {
         error: error.message,
       }),
     );
+  }
+
+  if (appRow?.user_id) {
+    await sendPushToUsers({
+      userIds: [appRow.user_id],
+      category: "membership",
+      payload: {
+        title: "TPYA Membership Application Update",
+        body: `Your application was not approved at this time: ${parsed.data.note.slice(0, 150)}`,
+        url: "/member/membership",
+        category: "membership",
+      },
+    });
   }
 
   revalidatePath("/admin/applications");

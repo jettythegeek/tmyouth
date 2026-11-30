@@ -12,6 +12,7 @@ export * from "./Pagination";
 export * from "./PasswordInput";
 export * from "./ResponsiveTable";
 export * from "./Select";
+export * from "./Skeleton";
 export {
   SparkAccent,
   type SparkAccentColor,

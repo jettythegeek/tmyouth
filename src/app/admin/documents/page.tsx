@@ -169,7 +169,10 @@ export default async function AdminDocumentsPage({
               />
             </FormField>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Saving document...">
+              <ActionSubmitButton
+                pendingLabel="Saving document..."
+                className="w-full sm:w-auto"
+              >
                 Create Document (v1)
               </ActionSubmitButton>
             </div>
@@ -190,10 +193,10 @@ export default async function AdminDocumentsPage({
             const latest = docVersions[0];
             return (
               <Card key={doc.id}>
-                <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>{doc.title}</CardTitle>
+                      <CardTitle className="break-words">{doc.title}</CardTitle>
                       <StatusBadge status={doc.approval_status} />
                       <Badge variant="neutral">{doc.doc_type.replaceAll("_", " ")}</Badge>
                       <Badge variant="neutral">Visibility: {doc.visibility}</Badge>
@@ -208,7 +211,7 @@ export default async function AdminDocumentsPage({
                   </div>
 
                   {canApprove && (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex shrink-0 flex-wrap gap-2">
                       {doc.approval_status !== "approved" && (
                         <form action={approveDocumentAction}>
                           <input type="hidden" name="document_id" value={doc.id} />
@@ -242,7 +245,7 @@ export default async function AdminDocumentsPage({
 
                 <CardContent className="space-y-4">
                   {latest?.content_markdown && (
-                    <div className="rounded-xl border border-border bg-canvas p-4 text-sm text-ink whitespace-pre-line">
+                    <div className="rounded-xl border border-border bg-canvas p-4 text-sm text-ink break-words whitespace-pre-line">
                       {latest.content_markdown}
                     </div>
                   )}
@@ -264,7 +267,11 @@ export default async function AdminDocumentsPage({
                         placeholder="Revised text for next version..."
                       />
                     </FormField>
-                    <ActionSubmitButton variant="secondary" size="sm">
+                    <ActionSubmitButton
+                      variant="secondary"
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    >
                       Add Version
                     </ActionSubmitButton>
                   </form>

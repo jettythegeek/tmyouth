@@ -82,7 +82,10 @@ export default async function AdminReviewsPage({
         errorMessage={errorMessage || error?.message}
       />
 
-      <nav aria-label="Review status filter" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Review status filter"
+        className="flex-wrap-balance flex gap-2"
+      >
         {STATUS_TABS.map((tab) => (
           <Link
             key={tab.key}
@@ -107,10 +110,10 @@ export default async function AdminReviewsPage({
         <div className="space-y-4">
           {reviews.map((rev) => (
             <Card key={rev.id}>
-              <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle className="text-base">
+                    <CardTitle className="break-words text-base">
                       {bizMap.get(rev.business_id) ?? "Marketplace Business"}
                     </CardTitle>
                     <StatusBadge status={rev.status} />
@@ -125,10 +128,14 @@ export default async function AdminReviewsPage({
                 </div>
 
                 {rev.status !== "published" && (
-                  <form action={moderateReviewAction}>
+                  <form action={moderateReviewAction} className="shrink-0">
                     <input type="hidden" name="id" value={rev.id} />
                     <input type="hidden" name="next_status" value="published" />
-                    <ActionSubmitButton variant="primary" size="sm">
+                    <ActionSubmitButton
+                      variant="primary"
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    >
                       Approve &amp; Publish
                     </ActionSubmitButton>
                   </form>
@@ -136,9 +143,9 @@ export default async function AdminReviewsPage({
               </CardHeader>
 
               <CardContent className="space-y-3">
-                <p className="text-sm text-ink">{rev.comment}</p>
+                <p className="text-sm text-ink break-words">{rev.comment}</p>
                 {rev.moderation_note && (
-                  <p className="text-xs text-muted">
+                  <p className="text-xs text-muted break-words">
                     <strong>Moderation Note:</strong> {rev.moderation_note}
                   </p>
                 )}
@@ -162,7 +169,11 @@ export default async function AdminReviewsPage({
                         placeholder="Reason for rejecting this review..."
                       />
                     </FormField>
-                    <ActionSubmitButton variant="danger" size="sm">
+                    <ActionSubmitButton
+                      variant="danger"
+                      size="sm"
+                      className="w-full shrink-0 sm:w-auto"
+                    >
                       Reject Review
                     </ActionSubmitButton>
                   </form>

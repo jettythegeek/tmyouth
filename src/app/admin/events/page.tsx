@@ -145,22 +145,22 @@ export default async function AdminEventsPage({
                 placeholder="Agenda, eligibility, and what attendees should expect..."
               />
             </FormField>
-            <div className="flex flex-wrap gap-5 sm:col-span-2">
+            <div className="flex flex-wrap gap-x-5 gap-y-2.5 sm:col-span-2">
               <label className="inline-flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" name="venue_tbd" className="size-4 accent-forest" />
+                <input type="checkbox" name="venue_tbd" className="size-4 shrink-0 accent-forest" />
                 <span>Venue TBD</span>
               </label>
               <label className="inline-flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" name="time_tbd" className="size-4 accent-forest" />
+                <input type="checkbox" name="time_tbd" className="size-4 shrink-0 accent-forest" />
                 <span>Time TBD</span>
               </label>
               <label className="inline-flex items-center gap-2 text-sm text-ink">
-                <input type="checkbox" name="publish_now" className="size-4 accent-forest" />
+                <input type="checkbox" name="publish_now" className="size-4 shrink-0 accent-forest" />
                 <span>Publish immediately</span>
               </label>
             </div>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Creating event...">
+              <ActionSubmitButton pendingLabel="Creating event..." className="w-full sm:w-auto">
                 Create Event
               </ActionSubmitButton>
             </div>
@@ -178,10 +178,10 @@ export default async function AdminEventsPage({
         <div className="space-y-4">
           {events.map((ev) => (
             <Card key={ev.id}>
-              <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle>{ev.title}</CardTitle>
+                    <CardTitle className="break-words">{ev.title}</CardTitle>
                     <StatusBadge status={ev.status} />
                     <Badge variant="neutral">
                       {EVENT_CATEGORY_LABELS[ev.category] ?? ev.category}
@@ -197,7 +197,7 @@ export default async function AdminEventsPage({
                   </CardDescription>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <Link
                     href={`/admin/attendance?eventId=${ev.id}`}
                     className={buttonStyles({ variant: "outline", size: "sm" })}
@@ -237,7 +237,7 @@ export default async function AdminEventsPage({
               <CardContent>
                 <form
                   action={updateEventAction}
-                  className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas p-4 sm:grid-cols-2"
+                  className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas p-4 md:grid-cols-2"
                 >
                   <input type="hidden" name="id" value={ev.id} />
                   <FormField id={`ev-title-${ev.id}`} label="Title" required>
@@ -298,7 +298,7 @@ export default async function AdminEventsPage({
                     id={`ev-desc-${ev.id}`}
                     label="Description"
                     required
-                    className="sm:col-span-2"
+                    className="md:col-span-2"
                   >
                     <Textarea
                       name="description"
@@ -307,13 +307,13 @@ export default async function AdminEventsPage({
                       required
                     />
                   </FormField>
-                  <div className="flex flex-wrap gap-5 sm:col-span-2">
+                  <div className="flex flex-wrap gap-x-5 gap-y-2.5 md:col-span-2">
                     <label className="inline-flex items-center gap-2 text-sm text-ink">
                       <input
                         type="checkbox"
                         name="venue_tbd"
                         defaultChecked={ev.venue_tbd}
-                        className="size-4 accent-forest"
+                        className="size-4 shrink-0 accent-forest"
                       />
                       <span>Venue TBD</span>
                     </label>
@@ -322,13 +322,17 @@ export default async function AdminEventsPage({
                         type="checkbox"
                         name="time_tbd"
                         defaultChecked={ev.time_tbd}
-                        className="size-4 accent-forest"
+                        className="size-4 shrink-0 accent-forest"
                       />
                       <span>Time TBD</span>
                     </label>
                   </div>
-                  <div className="sm:col-span-2">
-                    <ActionSubmitButton variant="secondary" size="sm">
+                  <div className="md:col-span-2">
+                    <ActionSubmitButton
+                      variant="secondary"
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    >
                       Save Event Changes
                     </ActionSubmitButton>
                   </div>

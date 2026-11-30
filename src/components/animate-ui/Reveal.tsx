@@ -316,8 +316,8 @@ export function PageTransition({
   className,
 }: PageTransitionProps) {
   const reduce = useShouldReduceMotion();
-  const initialRouteRef = React.useRef(routeKey);
-  const isInitialRoute = initialRouteRef.current === routeKey;
+  const [initialRoute] = React.useState(routeKey);
+  const isInitialRoute = initialRoute === routeKey;
 
   return (
     <motion.div

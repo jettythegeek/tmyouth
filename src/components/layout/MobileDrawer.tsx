@@ -179,8 +179,8 @@ export function MobileDrawer({
             aria-label={title}
             className="Drawer-sheet"
           >
-            <div className="flex items-center justify-between gap-3 border-b border-border px-4 pb-3">
-              <div className="min-w-0">
+            <div className="flex min-w-0 items-center justify-between gap-3 border-b border-border px-4 pb-3">
+              <div className="min-w-0 flex-1">
                 <p className="font-display text-base font-bold text-forest-dark truncate">
                   {title}
                 </p>

@@ -25,6 +25,7 @@ import {
   AdminPageHeader,
   getSearchParamValue,
 } from "@/components/admin";
+import { AnimatedNumber, RevealGroup } from "@/components/animate-ui";
 import {
   createDuesScheduleAction,
   createFinancialReportAction,
@@ -152,36 +153,41 @@ export default async function AdminFinancePage({
       />
 
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Ledger Income (Net of Reversals)
-            </p>
-            <p className="mt-1 font-display text-2xl font-bold text-ink">
-              {formatNgn(totalIncome)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Ledger Expenditure
-            </p>
-            <p className="mt-1 font-display text-2xl font-bold text-ink">
-              {formatNgn(totalExpenditure)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-              Net Association Balance
-            </p>
-            <p className="mt-1 font-display text-2xl font-bold text-forest-dark">
-              {formatNgn(totalIncome - totalExpenditure)}
-            </p>
-          </CardContent>
-        </Card>
+        <RevealGroup inView={false} holdDelay={60}>
+          <Card interactive>
+            <CardContent className="p-4 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Ledger Income (Net of Reversals)
+              </p>
+              <p className="mt-1 break-words font-display text-xl sm:text-2xl font-bold tabular-nums text-ink">
+                <AnimatedNumber value={Math.round(totalIncome)} prefix="₦" />
+              </p>
+            </CardContent>
+          </Card>
+          <Card interactive>
+            <CardContent className="p-4 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Ledger Expenditure
+              </p>
+              <p className="mt-1 break-words font-display text-xl sm:text-2xl font-bold tabular-nums text-ink">
+                <AnimatedNumber value={Math.round(totalExpenditure)} prefix="₦" />
+              </p>
+            </CardContent>
+          </Card>
+          <Card interactive>
+            <CardContent className="p-4 sm:p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Net Association Balance
+              </p>
+              <p className="mt-1 break-words font-display text-xl sm:text-2xl font-bold tabular-nums text-forest-dark">
+                <AnimatedNumber
+                  value={Math.round(totalIncome - totalExpenditure)}
+                  prefix="₦"
+                />
+              </p>
+            </CardContent>
+          </Card>
+        </RevealGroup>
       </section>
 
       {canManage && (
@@ -434,18 +440,26 @@ export default async function AdminFinancePage({
                   header: "Verify",
                   render: (row) =>
                     row.status === "pending" ? (
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         <form action={verifyManualTransactionAction}>
                           <input type="hidden" name="transaction_id" value={row.id} />
                           <input type="hidden" name="next_status" value="succeeded" />
-                          <ActionSubmitButton variant="primary" size="sm">
+                          <ActionSubmitButton
+                            variant="primary"
+                            size="sm"
+                            className="w-full sm:w-auto"
+                          >
                             Verify &amp; Issue Receipt
                           </ActionSubmitButton>
                         </form>
                         <form action={verifyManualTransactionAction}>
                           <input type="hidden" name="transaction_id" value={row.id} />
                           <input type="hidden" name="next_status" value="failed" />
-                          <ActionSubmitButton variant="danger" size="sm">
+                          <ActionSubmitButton
+                            variant="danger"
+                            size="sm"
+                            className="w-full sm:w-auto"
+                          >
                             Reject
                           </ActionSubmitButton>
                         </form>
@@ -527,7 +541,7 @@ export default async function AdminFinancePage({
                         row.entry_type !== "reversal" ? (
                           <form
                             action={reverseLedgerEntryAction}
-                            className="flex gap-1.5 min-w-[210px]"
+                            className="flex w-full flex-col gap-2 sm:min-w-[210px] sm:flex-row sm:items-center"
                           >
                             <input type="hidden" name="entry_id" value={row.id} />
                             <Input
@@ -536,7 +550,11 @@ export default async function AdminFinancePage({
                               aria-label="Reversal reason"
                               placeholder="Reversal reason..."
                             />
-                            <ActionSubmitButton variant="outline" size="sm">
+                            <ActionSubmitButton
+                              variant="outline"
+                              size="sm"
+                              className="w-full sm:w-auto sm:shrink-0"
+                            >
                               Reverse
                             </ActionSubmitButton>
                           </form>
@@ -566,7 +584,7 @@ export default async function AdminFinancePage({
           {canManage && (
             <form
               action={createFinancialReportAction}
-              className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas p-4 sm:grid-cols-3 sm:items-end"
+              className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas p-4 md:grid-cols-3 md:items-end"
             >
               <FormField id="rep-title" label="Report Title" required>
                 <Input name="title" required placeholder="e.g. Q4 2026 Financial Summary" />
@@ -579,11 +597,15 @@ export default async function AdminFinancePage({
                   <input
                     type="checkbox"
                     name="publish_now"
-                    className="size-4 accent-forest"
+                    className="size-4 shrink-0 accent-forest"
                   />
                   <span>Publish report</span>
                 </label>
-                <ActionSubmitButton variant="secondary" size="sm">
+                <ActionSubmitButton
+                  variant="secondary"
+                  size="sm"
+                  className="w-full md:w-auto"
+                >
                   Generate Report Snapshot
                 </ActionSubmitButton>
               </div>

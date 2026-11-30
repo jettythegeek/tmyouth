@@ -8,6 +8,7 @@ import {
   isDeadlinePassed,
 } from "@/lib/format";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
+import { RevealGroup } from "@/components/animate-ui";
 import { SaveOpportunityButton } from "@/components/member/SaveOpportunityButton";
 import {
   Badge,
@@ -69,11 +70,12 @@ export default async function MemberSavedOpportunitiesPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {items.map((row) => {
-            const opp = row.opportunities!;
-            const deadlineClosed = isDeadlinePassed(opp.deadline);
-            return (
-              <Card key={opp.id} className="flex flex-col justify-between">
+          <RevealGroup holdDelay={50}>
+            {items.map((row) => {
+              const opp = row.opportunities!;
+              const deadlineClosed = isDeadlinePassed(opp.deadline);
+              return (
+                <Card key={opp.id} interactive className="flex flex-col justify-between">
                 <CardHeader>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="forest">
@@ -132,6 +134,7 @@ export default async function MemberSavedOpportunitiesPage() {
               </Card>
             );
           })}
+          </RevealGroup>
         </div>
       )}
     </div>

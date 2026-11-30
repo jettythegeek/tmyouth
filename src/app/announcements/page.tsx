@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Megaphone, Search } from "@/components/icons";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { AnimatedHeading, RevealGroup } from "@/components/animate-ui";
+import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
 import {
   Badge,
   Card,
@@ -122,6 +123,8 @@ export default async function AnnouncementsPage({
 
       <div className="bg-[#F1F8E7] py-10 sm:py-14">
         <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6">
+          <PushNotificationManager compact signedIn={Boolean(shellData.user)} />
+
           {/* Search & Filter Landmark */}
           <search className="rounded-3xl border border-[#1C4425]/12 bg-white p-4 shadow-xs sm:p-5">
             <form

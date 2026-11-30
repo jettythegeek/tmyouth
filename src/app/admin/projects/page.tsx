@@ -182,17 +182,20 @@ export default async function AdminProjectsPage({
                 placeholder="Key deliverables and community benefits..."
               />
             </FormField>
-            <label className="inline-flex items-center gap-2 text-sm text-ink sm:col-span-2">
+            <label className="inline-flex items-start gap-2 text-sm text-ink sm:col-span-2">
               <input
                 type="checkbox"
                 name="is_public_summary"
                 defaultChecked
-                className="size-4 accent-forest"
+                className="mt-0.5 size-4 shrink-0 accent-forest"
               />
               <span>Publish summary publicly when Active or Completed</span>
             </label>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Creating project...">
+              <ActionSubmitButton
+                pendingLabel="Creating project..."
+                className="w-full sm:w-auto"
+              >
                 Create Project
               </ActionSubmitButton>
             </div>
@@ -213,10 +216,10 @@ export default async function AdminProjectsPage({
             const pUpdates = updatesByProject.get(proj.id) ?? [];
             return (
               <Card key={proj.id}>
-                <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <CardTitle>{proj.title}</CardTitle>
+                      <CardTitle className="break-words">{proj.title}</CardTitle>
                       <StatusBadge status={proj.status} />
                       <Badge variant="forest">{proj.progress_percent}%</Badge>
                     </div>
@@ -231,13 +234,14 @@ export default async function AdminProjectsPage({
 
                   <form
                     action={updateProjectProgressAction}
-                    className="flex flex-wrap items-center gap-2"
+                    className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto md:shrink-0"
                   >
                     <input type="hidden" name="project_id" value={proj.id} />
                     <Select
                       name="status"
                       defaultValue={proj.status}
                       aria-label={`Status for ${proj.title}`}
+                      className="sm:!w-36"
                       options={[
                         { value: "planned", label: "Planned" },
                         { value: "active", label: "Active" },
@@ -253,9 +257,13 @@ export default async function AdminProjectsPage({
                       max={100}
                       defaultValue={proj.progress_percent}
                       aria-label="Progress percentage"
-                      className="w-24"
+                      className="sm:!w-24"
                     />
-                    <ActionSubmitButton variant="outline" size="sm">
+                    <ActionSubmitButton
+                      variant="outline"
+                      size="sm"
+                      className="w-full sm:w-auto sm:shrink-0"
+                    >
                       Update
                     </ActionSubmitButton>
                   </form>
@@ -306,7 +314,11 @@ export default async function AdminProjectsPage({
                               {m.title}
                             </span>
                           </div>
-                          <ActionSubmitButton variant="ghost" size="sm">
+                          <ActionSubmitButton
+                            variant="ghost"
+                            size="sm"
+                            className="shrink-0"
+                          >
                             {m.is_completed ? "Reopen" : "Done"}
                           </ActionSubmitButton>
                         </form>
@@ -322,7 +334,11 @@ export default async function AdminProjectsPage({
                           required
                           placeholder="New milestone title..."
                         />
-                        <ActionSubmitButton variant="secondary" size="sm">
+                        <ActionSubmitButton
+                          variant="secondary"
+                          size="sm"
+                          className="w-full sm:w-auto sm:shrink-0"
+                        >
                           Add
                         </ActionSubmitButton>
                       </form>
@@ -341,7 +357,7 @@ export default async function AdminProjectsPage({
                           <p className="text-xs text-muted">
                             {formatDateTime(u.created_at)}
                           </p>
-                          <p className="mt-0.5 text-ink">{u.summary}</p>
+                          <p className="mt-0.5 break-words text-ink">{u.summary}</p>
                         </div>
                       ))}
                       <form
@@ -354,7 +370,11 @@ export default async function AdminProjectsPage({
                           required
                           placeholder="Post brief progress update..."
                         />
-                        <ActionSubmitButton variant="outline" size="sm">
+                        <ActionSubmitButton
+                          variant="outline"
+                          size="sm"
+                          className="w-full sm:w-auto sm:shrink-0"
+                        >
                           Post
                         </ActionSubmitButton>
                       </form>

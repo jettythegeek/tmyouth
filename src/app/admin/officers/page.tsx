@@ -133,12 +133,19 @@ export default async function AdminOfficersPage({
             </FormField>
             <div className="flex flex-wrap gap-6 sm:col-span-2">
               <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
-                <input type="checkbox" name="is_published" className="size-4 accent-forest" />
+                <input
+                  type="checkbox"
+                  name="is_published"
+                  className="size-4 shrink-0 accent-forest"
+                />
                 <span>Publish immediately to public directory</span>
               </label>
             </div>
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Saving officer term...">
+              <ActionSubmitButton
+                pendingLabel="Saving officer term..."
+                className="w-full sm:w-auto"
+              >
                 Create Officer Term
               </ActionSubmitButton>
             </div>
@@ -156,10 +163,10 @@ export default async function AdminOfficersPage({
         <div className="space-y-4">
           {terms.map((term) => (
             <Card key={term.id}>
-              <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle>{term.position_title}</CardTitle>
+                    <CardTitle className="break-words">{term.position_title}</CardTitle>
                     <Badge variant={term.is_published ? "success" : "neutral"}>
                       {term.is_published ? "Published" : "Draft"}
                     </Badge>
@@ -173,7 +180,7 @@ export default async function AdminOfficersPage({
                   </CardDescription>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <form action={togglePublishOfficerTermAction}>
                     <input type="hidden" name="id" value={term.id} />
                     <input
@@ -228,7 +235,7 @@ export default async function AdminOfficersPage({
                       options={roleOptions}
                     />
                   </FormField>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <FormField id={`start-${term.id}`} label="Term Start">
                       <Input
                         name="term_start"
@@ -309,6 +316,7 @@ export default async function AdminOfficersPage({
                       variant="outline"
                       size="sm"
                       pendingLabel="Archiving..."
+                      className="w-full sm:w-auto sm:shrink-0"
                     >
                       Mark as Past Officer
                     </ActionSubmitButton>

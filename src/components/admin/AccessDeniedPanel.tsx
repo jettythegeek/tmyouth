@@ -52,7 +52,11 @@ export function AccessDeniedPanel({
               <div className="pt-2">
                 <Link
                   href={backHref}
-                  className={buttonStyles({ variant: "outline", size: "md" })}
+                  className={buttonStyles({
+                    variant: "outline",
+                    size: "md",
+                    className: "w-full sm:w-auto",
+                  })}
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
                   <span>{backLabel}</span>

@@ -164,7 +164,10 @@ export default async function AdminAnnouncementsPage({
             </FormField>
 
             <div className="sm:col-span-2">
-              <ActionSubmitButton pendingLabel="Saving announcement...">
+              <ActionSubmitButton
+                pendingLabel="Saving announcement..."
+                className="w-full sm:w-auto"
+              >
                 Save Announcement
               </ActionSubmitButton>
             </div>
@@ -182,10 +185,10 @@ export default async function AdminAnnouncementsPage({
         <div className="space-y-4">
           {items.map((item) => (
             <Card key={item.id}>
-              <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle>{item.title}</CardTitle>
+                    <CardTitle className="break-words">{item.title}</CardTitle>
                     <StatusBadge status={item.status} />
                     <Badge variant="neutral">{item.audience}</Badge>
                     {item.priority !== "normal" && (
@@ -204,7 +207,7 @@ export default async function AdminAnnouncementsPage({
                   </CardDescription>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   {item.status === "draft" && (
                     <form action={transitionAnnouncementAction}>
                       <input type="hidden" name="id" value={item.id} />
@@ -251,9 +254,11 @@ export default async function AdminAnnouncementsPage({
 
               <CardContent className="space-y-3">
                 {item.excerpt && (
-                  <p className="text-sm font-medium text-muted">{item.excerpt}</p>
+                  <p className="text-sm font-medium text-muted break-words">
+                    {item.excerpt}
+                  </p>
                 )}
-                <p className="text-sm text-ink whitespace-pre-line leading-relaxed">
+                <p className="text-sm text-ink break-words whitespace-pre-line leading-relaxed">
                   {item.body}
                 </p>
 
@@ -282,7 +287,11 @@ export default async function AdminAnnouncementsPage({
                         placeholder="Provide feedback for the author..."
                       />
                     </FormField>
-                    <ActionSubmitButton variant="danger" size="sm">
+                    <ActionSubmitButton
+                      variant="danger"
+                      size="sm"
+                      className="w-full shrink-0 sm:w-auto"
+                    >
                       Reject
                     </ActionSubmitButton>
                   </form>

@@ -157,36 +157,38 @@ export default async function AdminContactsPage({
             const thread = messagesByEnquiry.get(enq.id) ?? [];
             return (
               <Card key={enq.id}>
-                <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
+                <CardHeader className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge variant="forest">{enq.reference_number}</Badge>
                       <StatusBadge status={enq.status} />
                       <Badge variant={enq.is_sensitive ? "warning" : "neutral"}>
                         {enq.is_sensitive && (
-                          <Lock className="size-3" aria-hidden="true" />
+                          <Lock className="size-3 shrink-0" aria-hidden="true" />
                         )}
                         <span>
                           {ENQUIRY_CATEGORY_LABELS[enq.category] ?? enq.category}
                         </span>
                       </Badge>
                     </div>
-                    <CardTitle className="text-lg">{enq.subject}</CardTitle>
-                    <CardDescription>
-                      From {enq.sender_name} ({enq.sender_contact}) · Received{" "}
+                    <CardTitle className="break-words text-lg">{enq.subject}</CardTitle>
+                    <CardDescription className="break-words">
+                      From {enq.sender_name} (
+                      <span className="break-all">{enq.sender_contact}</span>) · Received{" "}
                       {formatDateTime(enq.created_at)}
                     </CardDescription>
                   </div>
 
                   <form
                     action={updateEnquiryStatusAction}
-                    className="flex items-center gap-2"
+                    className="flex w-full flex-col gap-2 sm:flex-row sm:items-center md:w-auto md:shrink-0"
                   >
                     <input type="hidden" name="enquiry_id" value={enq.id} />
                     <Select
                       name="next_status"
                       aria-label={`Status for ${enq.reference_number}`}
                       defaultValue={enq.status}
+                      className="sm:!w-36"
                       options={[
                         { value: "open", label: "Open" },
                         { value: "in_progress", label: "In Progress" },
@@ -194,14 +196,18 @@ export default async function AdminContactsPage({
                         { value: "closed", label: "Closed" },
                       ]}
                     />
-                    <ActionSubmitButton variant="outline" size="sm">
+                    <ActionSubmitButton
+                      variant="outline"
+                      size="sm"
+                      className="w-full sm:w-auto sm:shrink-0"
+                    >
                       Update
                     </ActionSubmitButton>
                   </form>
                 </CardHeader>
 
                 <CardContent className="space-y-4">
-                  <div className="rounded-xl border border-border bg-canvas p-4 text-sm text-ink whitespace-pre-line">
+                  <div className="break-words rounded-xl border border-border bg-canvas p-4 text-sm text-ink whitespace-pre-line">
                     {enq.message}
                   </div>
 
@@ -225,7 +231,7 @@ export default async function AdminContactsPage({
                               {msg.is_staff_reply ? "TPYA Officer Reply" : "Sender"} ·{" "}
                               {formatDateTime(msg.created_at)}
                             </p>
-                            <p className="mt-1 text-ink whitespace-pre-line">
+                            <p className="mt-1 break-words text-ink whitespace-pre-line">
                               {msg.body}
                             </p>
                           </div>
@@ -251,7 +257,11 @@ export default async function AdminContactsPage({
                         placeholder="Write a clear, helpful response..."
                       />
                     </FormField>
-                    <ActionSubmitButton variant="primary" size="sm">
+                    <ActionSubmitButton
+                      variant="primary"
+                      size="sm"
+                      className="w-full sm:w-auto"
+                    >
                       Send Staff Reply
                     </ActionSubmitButton>
                   </form>

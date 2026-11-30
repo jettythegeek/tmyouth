@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Manrope } from "next/font/google";
 import { MotionProvider } from "@/components/animate-ui";
+import { PwaProvider } from "@/components/pwa/PwaProvider";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -21,7 +22,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#173D32",
+  themeColor: "#1C4425",
 };
 
 export const metadata: Metadata = {
@@ -32,6 +33,24 @@ export const metadata: Metadata = {
   description:
     "Official digital portal of Trademore Progressive Youth Association (TPYA) — connecting youth across Trademore Estate through verified membership, opportunities, enterprise marketplace, and community programmes.",
   applicationName: "TPYA Portal",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "TPYA Portal",
+  },
+  formatDetection: {
+    telephone: false,
+  },
+  icons: {
+    icon: [
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+      { url: "/icons/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: [
+      { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
+    ],
+  },
   openGraph: {
     type: "website",
     locale: "en_NG",
@@ -58,7 +77,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <MotionProvider>{children}</MotionProvider>
+        <PwaProvider>
+          <MotionProvider>{children}</MotionProvider>
+        </PwaProvider>
       </body>
     </html>
   );

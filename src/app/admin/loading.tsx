@@ -2,8 +2,8 @@ export default function AdminLoading() {
   return (
     <div className="space-y-6 tpya-skeleton" aria-busy="true" aria-label="Loading admin workspace">
       <div className="space-y-2">
-        <div className="h-4 w-36 rounded-lg bg-soft" />
-        <div className="h-8 w-64 rounded-xl bg-soft" />
+        <div className="h-4 w-36 max-w-full rounded-lg bg-soft" />
+        <div className="h-8 w-64 max-w-full rounded-xl bg-soft" />
         <div className="h-4 w-full max-w-xl rounded-lg bg-soft" />
       </div>
 

@@ -83,7 +83,7 @@ export default async function AdminAuditLogsPage({
           <form
             method="GET"
             action="/admin/audit-logs"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
           >
             <FormField id="audit-entity" label="Entity Type">
               <Input
@@ -125,14 +125,20 @@ export default async function AdminAuditLogsPage({
           {
             key: "action",
             header: "Action",
-            render: (row) => <Badge variant="neutral">{row.action}</Badge>,
+            render: (row) => (
+              <Badge variant="neutral" className="break-all">
+                {row.action}
+              </Badge>
+            ),
           },
           {
             key: "entity",
             header: "Entity",
             render: (row) => (
-              <div className="text-xs">
-                <p className="font-semibold text-ink">{row.entity_type}</p>
+              <div className="min-w-0 text-xs">
+                <p className="font-semibold text-ink break-all">
+                  {row.entity_type}
+                </p>
                 {row.entity_id && (
                   <p className="font-mono text-muted">
                     {row.entity_id.slice(0, 12)}
@@ -145,8 +151,8 @@ export default async function AdminAuditLogsPage({
             key: "summary",
             header: "Summary",
             render: (row) => (
-              <div className="space-y-0.5">
-                <p className="text-sm text-ink">{row.summary}</p>
+              <div className="min-w-0 space-y-0.5">
+                <p className="text-sm text-ink break-words">{row.summary}</p>
                 {row.actor_id && (
                   <p className="text-xs font-mono text-muted">
                     Actor: {row.actor_id.slice(0, 8)}

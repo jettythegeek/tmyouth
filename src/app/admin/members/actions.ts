@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth";
+import { sendPushToUsers } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl } from "@/components/admin";
 
@@ -48,6 +49,17 @@ export async function updateMemberStatusAction(formData: FormData) {
       }),
     );
   }
+
+  await sendPushToUsers({
+    userIds: [parsed.data.user_id],
+    category: "membership",
+    payload: {
+      title: "TPYA Membership Status Updated",
+      body: `Your membership status is now ${parsed.data.new_status}: ${parsed.data.reason.slice(0, 150)}`,
+      url: "/member/dashboard",
+      category: "membership",
+    },
+  });
 
   revalidatePath("/admin/members");
   revalidatePath("/admin/overview");

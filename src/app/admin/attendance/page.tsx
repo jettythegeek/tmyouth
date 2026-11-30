@@ -96,7 +96,11 @@ export default async function AdminAttendancePage({
           selectedEvent ? (
             <a
               href={`/api/admin/export/attendance?eventId=${encodeURIComponent(selectedEvent.id)}`}
-              className={buttonStyles({ variant: "outline", size: "sm" })}
+              className={buttonStyles({
+                variant: "outline",
+                size: "sm",
+                className: "w-full sm:w-auto",
+              })}
             >
               <Download className="size-4" aria-hidden="true" />
               <span>Export Attendance CSV</span>
@@ -136,7 +140,9 @@ export default async function AdminAttendancePage({
                     }))}
                   />
                 </FormField>
-                <Button type="submit">Load Roster</Button>
+                <Button type="submit" className="w-full shrink-0 sm:w-auto">
+                  Load Roster
+                </Button>
               </form>
             </CardContent>
           </Card>
@@ -161,11 +167,11 @@ export default async function AdminAttendancePage({
                       ? profileMap.get(row.user_id)
                       : null;
                     return (
-                      <div>
-                        <p className="font-semibold text-ink">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-ink break-words">
                           {member?.full_name || row.guest_name || "Guest"}
                         </p>
-                        <p className="text-xs text-muted">
+                        <p className="text-xs text-muted break-all">
                           {member
                             ? `Member ${member.membership_number ?? "Applicant"}`
                             : `Guest · ${row.guest_email ?? ""}`}
@@ -195,9 +201,9 @@ export default async function AdminAttendancePage({
                   key: "actions",
                   header: "Check-in Action",
                   render: (row) => (
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                       {row.status !== "attended" && (
-                        <form action={updateAttendanceStatusAction}>
+                        <form action={updateAttendanceStatusAction} className="w-full sm:w-auto">
                           <input
                             type="hidden"
                             name="registration_id"
@@ -213,13 +219,13 @@ export default async function AdminAttendancePage({
                             name="next_status"
                             value="attended"
                           />
-                          <ActionSubmitButton variant="primary" size="sm">
+                          <ActionSubmitButton variant="primary" size="sm" className="w-full sm:w-auto">
                             Check In
                           </ActionSubmitButton>
                         </form>
                       )}
                       {row.status !== "no_show" && (
-                        <form action={updateAttendanceStatusAction}>
+                        <form action={updateAttendanceStatusAction} className="w-full sm:w-auto">
                           <input
                             type="hidden"
                             name="registration_id"
@@ -235,7 +241,7 @@ export default async function AdminAttendancePage({
                             name="next_status"
                             value="no_show"
                           />
-                          <ActionSubmitButton variant="outline" size="sm">
+                          <ActionSubmitButton variant="outline" size="sm" className="w-full sm:w-auto">
                             No-Show
                           </ActionSubmitButton>
                         </form>

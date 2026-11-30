@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { createNotification, recordAuditLog } from "@/lib/audit";
+import { sendPushBroadcast } from "@/lib/push";
 import { opportunitySubmissionSchema } from "@/lib/validators";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl, createAdminSlug } from "@/components/admin";
@@ -36,10 +37,11 @@ export async function createOfficialOpportunityAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const slug = createAdminSlug(parsed.data.title);
   const { data, error } = await supabase
     .from("opportunities")
     .insert({
-      slug: createAdminSlug(parsed.data.title),
+      slug,
       title: parsed.data.title,
       organisation: parsed.data.organisation,
       category: parsed.data.category,
@@ -75,6 +77,18 @@ export async function createOfficialOpportunityAction(formData: FormData) {
     entityType: "opportunity",
     entityId: data?.id ?? null,
     summary: `Published official opportunity "${parsed.data.title}"`,
+  });
+
+  await sendPushBroadcast({
+    category: "opportunities",
+    audience: "public",
+    payload: {
+      title: `New Opportunity: ${parsed.data.title}`,
+      body: `${parsed.data.organisation} — ${parsed.data.description.slice(0, 150)}`,
+      url: `/opportunities/${slug}`,
+      category: "opportunities",
+      tag: `tpya-opp-${data?.id ?? slug}`,
+    },
   });
 
   revalidatePath("/admin/opportunities");
@@ -118,7 +132,7 @@ export async function moderateOpportunityAction(formData: FormData) {
   const supabase = await createClient();
   const { data: opp } = await supabase
     .from("opportunities")
-    .select("id, title, submitted_by")
+    .select("id, slug, title, organisation, description, submitted_by")
     .eq("id", id)
     .maybeSingle();
 
@@ -169,7 +183,21 @@ export async function moderateOpportunityAction(formData: FormData) {
           ? `Your submitted opportunity "${opp.title}" has been approved and published.`
           : `Your submitted opportunity "${opp.title}" was not published: ${rejectionReason}`,
       category: "opportunities",
-      linkUrl: "/opportunities",
+      linkUrl: nextStatus === "published" ? `/opportunities/${opp.slug}` : "/opportunities",
+    });
+  }
+
+  if (nextStatus === "published") {
+    await sendPushBroadcast({
+      category: "opportunities",
+      audience: "public",
+      payload: {
+        title: `New Opportunity: ${opp.title}`,
+        body: `${opp.organisation} — ${opp.description.slice(0, 150)}`,
+        url: `/opportunities/${opp.slug}`,
+        category: "opportunities",
+        tag: `tpya-opp-${opp.id}`,
+      },
     });
   }
 

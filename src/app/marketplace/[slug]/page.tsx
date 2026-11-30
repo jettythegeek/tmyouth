@@ -19,6 +19,7 @@ import {
 import { PublicShell } from "@/components/layout/PublicShell";
 import { BusinessReviewForm } from "@/components/marketplace/BusinessReviewForm";
 import { ListingReportForm } from "@/components/marketplace/ListingReportForm";
+import { MarketplaceMessageForm } from "@/components/marketplace/MarketplaceMessageForm";
 import {
   Badge,
   Breadcrumbs,
@@ -93,10 +94,13 @@ export async function generateMetadata({
 
 export default async function BusinessDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ item?: string }>;
 }) {
-  const { slug } = await params;
+  const [{ slug }, sp] = await Promise.all([params, searchParams]);
+  const preselectedItemId = typeof sp.item === "string" ? sp.item : "";
 
   const [shellData, supabase] = await Promise.all([
     getPublicShellData(),
@@ -395,19 +399,45 @@ export default async function BusinessDetailPage({
                       </div>
                       <CardTitle className="mt-1.5 text-lg">{item.title}</CardTitle>
                     </CardHeader>
-                    {item.description && (
-                      <CardContent className="pt-2">
+                    <CardContent className="space-y-3 pt-2">
+                      {item.description && (
                         <p className="whitespace-pre-line text-sm text-muted leading-relaxed">
                           {item.description}
                         </p>
-                      </CardContent>
-                    )}
+                      )}
+                      {shellData.user?.id !== business.owner_id && (
+                        <div className="pt-1">
+                          <Link
+                            href={`/marketplace/${business.slug}?item=${item.id}#message-seller`}
+                            className={buttonStyles({ variant: "outline", size: "sm" })}
+                          >
+                            <MessageCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>Enquire to Buy</span>
+                          </Link>
+                        </div>
+                      )}
+                    </CardContent>
                   </Card>
                 );
               })}
             </div>
           )}
         </section>
+
+        <MarketplaceMessageForm
+          businessId={business.id}
+          businessName={business.name}
+          slug={business.slug}
+          listings={activeListings.map((l) => ({ id: l.id, title: l.title }))}
+          selectedListingId={
+            activeListings.some((l) => l.id === preselectedItemId)
+              ? preselectedItemId
+              : ""
+          }
+          isLoggedIn={Boolean(shellData.user)}
+          isOwner={shellData.user?.id === business.owner_id}
+          defaultBuyerName={shellData.user?.fullName ?? ""}
+        />
 
         <section aria-labelledby="reviews-heading" className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">

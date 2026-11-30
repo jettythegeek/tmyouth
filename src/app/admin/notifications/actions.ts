@@ -5,11 +5,17 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { sendPushBroadcast, sendPushToUsers } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl } from "@/components/admin";
 
 const broadcastSchema = z.object({
-  target_type: z.enum(["verified_members", "role", "single_member"]),
+  target_type: z.enum([
+    "all_push_subscribers",
+    "verified_members",
+    "role",
+    "single_member",
+  ]),
   target_role_id: z.string().uuid().optional().or(z.literal("")),
   target_user_id: z.string().uuid().optional().or(z.literal("")),
   category: z.enum([
@@ -51,7 +57,10 @@ export async function sendTargetedNotificationAction(formData: FormData) {
   const supabase = await createClient();
   let recipientIds: string[] = [];
 
-  if (parsed.data.target_type === "verified_members") {
+  if (
+    parsed.data.target_type === "verified_members" ||
+    parsed.data.target_type === "all_push_subscribers"
+  ) {
     const { data } = await supabase
       .from("member_profiles")
       .select("id")
@@ -82,7 +91,10 @@ export async function sendTargetedNotificationAction(formData: FormData) {
     recipientIds = [parsed.data.target_user_id];
   }
 
-  if (recipientIds.length === 0) {
+  if (
+    recipientIds.length === 0 &&
+    parsed.data.target_type !== "all_push_subscribers"
+  ) {
     redirect(
       buildAdminRedirectUrl("/admin/notifications", {
         error: "No eligible recipients matched your selected target.",
@@ -90,29 +102,65 @@ export async function sendTargetedNotificationAction(formData: FormData) {
     );
   }
 
-  const rows = recipientIds.map((userId) => ({
-    user_id: userId,
+  if (recipientIds.length > 0) {
+    const rows = recipientIds.map((userId) => ({
+      user_id: userId,
+      title: parsed.data.title,
+      body: parsed.data.body,
+      category: parsed.data.category,
+      link_url: parsed.data.link_url || null,
+    }));
+
+    const { error } = await supabase.from("notifications").insert(rows);
+    if (error) {
+      redirect(
+        buildAdminRedirectUrl("/admin/notifications", { error: error.message }),
+      );
+    }
+  }
+
+  const pushPayload = {
     title: parsed.data.title,
     body: parsed.data.body,
+    url: parsed.data.link_url || "/member/notifications",
     category: parsed.data.category,
-    link_url: parsed.data.link_url || null,
-  }));
+  };
 
-  const { error } = await supabase.from("notifications").insert(rows);
-  if (error) {
-    redirect(
-      buildAdminRedirectUrl("/admin/notifications", { error: error.message }),
-    );
-  }
+  const pushResult =
+    parsed.data.target_type === "all_push_subscribers"
+      ? await sendPushBroadcast({
+          category: parsed.data.category,
+          audience: "public",
+          payload: pushPayload,
+        })
+      : parsed.data.target_type === "verified_members"
+        ? await sendPushBroadcast({
+            category: parsed.data.category,
+            audience: "verified_members",
+            payload: pushPayload,
+          })
+        : parsed.data.target_type === "role"
+          ? await sendPushBroadcast({
+              category: parsed.data.category,
+              audience: "role",
+              targetRoleId: parsed.data.target_role_id || null,
+              payload: pushPayload,
+            })
+          : await sendPushToUsers({
+              userIds: recipientIds,
+              category: parsed.data.category,
+              payload: pushPayload,
+            });
 
   await recordAuditLog({
     actorId: ctx.user.id,
     action: "notifications.broadcast_sent",
     entityType: "notification",
-    summary: `Sent "${parsed.data.title}" to ${recipientIds.length} recipient(s) (${parsed.data.target_type})`,
+    summary: `Sent "${parsed.data.title}" to ${recipientIds.length} member(s) and ${pushResult.sent} push device(s) (${parsed.data.target_type})`,
     metadata: {
       target_type: parsed.data.target_type,
       recipient_count: recipientIds.length,
+      push_devices_sent: pushResult.sent,
       category: parsed.data.category,
     },
   });
@@ -120,7 +168,7 @@ export async function sendTargetedNotificationAction(formData: FormData) {
   revalidatePath("/admin/notifications");
   redirect(
     buildAdminRedirectUrl("/admin/notifications", {
-      success: `Dispatched notification to ${recipientIds.length} recipient(s).`,
+      success: `Dispatched to ${recipientIds.length} member inbox(es) and ${pushResult.sent} subscribed push device(s).`,
     }),
   );
 }

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import type { Database } from "@/types/database";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
+import { RevealGroup } from "@/components/animate-ui";
 import {
   Badge,
   Button,
@@ -180,7 +181,8 @@ export default async function MemberDocumentsPage({
         />
       ) : (
         <div className="space-y-4">
-          {documents.map((doc) => {
+          <RevealGroup holdDelay={50}>
+            {documents.map((doc) => {
             const docVersions = versionsByDoc.get(doc.id) ?? [];
             const latest = docVersions[0] ?? null;
             const latestUrl = latest ? signedUrlMap.get(latest.id) : null;
@@ -282,6 +284,7 @@ export default async function MemberDocumentsPage({
               </Card>
             );
           })}
+          </RevealGroup>
         </div>
       )}
     </div>

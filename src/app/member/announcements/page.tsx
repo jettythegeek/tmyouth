@@ -4,6 +4,7 @@ import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
+import { RevealGroup } from "@/components/animate-ui";
 import {
   Badge,
   Button,
@@ -138,8 +139,9 @@ export default async function MemberAnnouncementsPage({
         />
       ) : (
         <div className="space-y-4">
-          {announcements.map((item) => (
-            <Card key={item.id}>
+          <RevealGroup holdDelay={50}>
+            {announcements.map((item) => (
+              <Card key={item.id} interactive>
               <CardHeader>
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge
@@ -174,6 +176,7 @@ export default async function MemberAnnouncementsPage({
               </CardContent>
             </Card>
           ))}
+          </RevealGroup>
         </div>
       )}
     </div>

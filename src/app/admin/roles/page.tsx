@@ -153,8 +153,11 @@ export default async function AdminRolesPage({
             </FormField>
 
             <div className="sm:col-span-2 lg:col-span-4">
-              <ActionSubmitButton pendingLabel="Assigning role...">
-                <ShieldCheck className="size-4" aria-hidden="true" />
+              <ActionSubmitButton
+                pendingLabel="Assigning role..."
+                className="w-full sm:w-auto"
+              >
+                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
                 <span>Assign Role</span>
               </ActionSubmitButton>
             </div>
@@ -189,8 +192,8 @@ export default async function AdminRolesPage({
                 render: (row) => {
                   const member = memberMap.get(row.user_id);
                   return (
-                    <div>
-                      <p className="font-semibold text-ink">
+                    <div className="min-w-0">
+                      <p className="break-all font-semibold text-ink">
                         {member?.full_name || row.user_id}
                       </p>
                       <p className="text-xs text-muted">
@@ -220,7 +223,7 @@ export default async function AdminRolesPage({
                 header: "Scope & Dates",
                 render: (row) => (
                   <div className="text-xs text-muted">
-                    <p className="font-medium text-ink">
+                    <p className="break-all font-medium text-ink">
                       {row.scope_type}
                       {row.scope_id ? ` (${row.scope_id})` : ""}
                     </p>
@@ -298,7 +301,12 @@ export default async function AdminRolesPage({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="table-wrapper" tabIndex={0} role="region" aria-label="Role permission matrix">
+          <div
+            className="table-scroll-wrapper"
+            tabIndex={0}
+            role="region"
+            aria-label="Role permission matrix"
+          >
             <table>
               <thead>
                 <tr>

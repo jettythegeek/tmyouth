@@ -105,13 +105,13 @@ export default async function AdminListingsPage({
                   key={report.id}
                   className="rounded-xl border border-border bg-canvas p-4 space-y-3"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-0.5">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className="font-semibold text-ink">{report.reason}</p>
+                        <p className="break-words font-semibold text-ink">{report.reason}</p>
                         <StatusBadge status={report.status} />
                       </div>
-                      <p className="text-xs text-muted">
+                      <p className="break-all text-xs text-muted">
                         Business:{" "}
                         {report.business_id
                           ? bizNameMap.get(report.business_id) ?? report.business_id
@@ -144,14 +144,14 @@ export default async function AdminListingsPage({
                   {(report.status === "open" || report.status === "reviewing") && (
                     <form
                       action={handleListingReportAction}
-                      className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-3 sm:items-end"
+                      className="grid grid-cols-1 gap-3 border-t border-border pt-3 lg:grid-cols-3 lg:items-end"
                     >
                       <input type="hidden" name="report_id" value={report.id} />
                       <FormField
                         id={`res-note-${report.id}`}
                         label="Resolution Note"
                         required
-                        className="sm:col-span-2"
+                        className="lg:col-span-2"
                       >
                         <Input
                           name="resolution_note"
@@ -159,12 +159,13 @@ export default async function AdminListingsPage({
                           placeholder="Action taken or reason for dismissal..."
                         />
                       </FormField>
-                      <div className="flex gap-2">
+                      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                         <ActionSubmitButton
                           name="next_status"
                           value="resolved"
                           variant="primary"
                           size="sm"
+                          className="w-full sm:w-auto sm:flex-1"
                         >
                           Resolve
                         </ActionSubmitButton>
@@ -173,6 +174,7 @@ export default async function AdminListingsPage({
                           value="dismissed"
                           variant="outline"
                           size="sm"
+                          className="w-full sm:w-auto sm:flex-1"
                         >
                           Dismiss
                         </ActionSubmitButton>
@@ -242,12 +244,16 @@ export default async function AdminListingsPage({
                 key: "actions",
                 header: "Moderation",
                 render: (row) => (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
                     {row.status !== "published" && (
                       <form action={moderateListingAction}>
                         <input type="hidden" name="id" value={row.id} />
                         <input type="hidden" name="next_status" value="published" />
-                        <ActionSubmitButton variant="primary" size="sm">
+                        <ActionSubmitButton
+                          variant="primary"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                        >
                           Publish
                         </ActionSubmitButton>
                       </form>
@@ -256,7 +262,11 @@ export default async function AdminListingsPage({
                       <form action={moderateListingAction}>
                         <input type="hidden" name="id" value={row.id} />
                         <input type="hidden" name="next_status" value="rejected" />
-                        <ActionSubmitButton variant="secondary" size="sm">
+                        <ActionSubmitButton
+                          variant="secondary"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                        >
                           Reject
                         </ActionSubmitButton>
                       </form>
@@ -265,7 +275,11 @@ export default async function AdminListingsPage({
                       <form action={moderateListingAction}>
                         <input type="hidden" name="id" value={row.id} />
                         <input type="hidden" name="next_status" value="suspended" />
-                        <ActionSubmitButton variant="danger" size="sm">
+                        <ActionSubmitButton
+                          variant="danger"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                        >
                           Suspend
                         </ActionSubmitButton>
                       </form>

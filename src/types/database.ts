@@ -1007,6 +1007,113 @@ export type Database = {
           },
         ]
       }
+      marketplace_conversations: {
+        Row: {
+          business_id: string
+          buyer_contact: string | null
+          buyer_id: string | null
+          buyer_name: string
+          buyer_unread_count: number
+          created_at: string
+          id: string
+          last_message_at: string
+          last_message_preview: string | null
+          listing_id: string | null
+          seller_id: string
+          seller_unread_count: number
+          status: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          business_id: string
+          buyer_contact?: string | null
+          buyer_id?: string | null
+          buyer_name: string
+          buyer_unread_count?: number
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          last_message_preview?: string | null
+          listing_id?: string | null
+          seller_id: string
+          seller_unread_count?: number
+          status?: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          business_id?: string
+          buyer_contact?: string | null
+          buyer_id?: string | null
+          buyer_name?: string
+          buyer_unread_count?: number
+          created_at?: string
+          id?: string
+          last_message_at?: string
+          last_message_preview?: string | null
+          listing_id?: string | null
+          seller_id?: string
+          seller_unread_count?: number
+          status?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_conversations_business_id_fkey"
+            columns: ["business_id"]
+            isOneToOne: false
+            referencedRelation: "businesses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "marketplace_conversations_listing_id_fkey"
+            columns: ["listing_id"]
+            isOneToOne: false
+            referencedRelation: "business_listings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      marketplace_messages: {
+        Row: {
+          body: string
+          conversation_id: string
+          created_at: string
+          id: string
+          sender_id: string | null
+          sender_name: string
+          sender_role: string
+        }
+        Insert: {
+          body: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          sender_id?: string | null
+          sender_name: string
+          sender_role: string
+        }
+        Update: {
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          sender_id?: string | null
+          sender_name?: string
+          sender_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "marketplace_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "marketplace_conversations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       media_assets: {
         Row: {
           alt_text: string | null
@@ -1330,7 +1437,9 @@ export type Database = {
           in_app_announcements: boolean
           in_app_events: boolean
           in_app_marketplace: boolean
+          in_app_messages: boolean
           in_app_opportunities: boolean
+          push_enabled: boolean
           sms_enabled: boolean
           updated_at: string
           user_id: string
@@ -1341,7 +1450,9 @@ export type Database = {
           in_app_announcements?: boolean
           in_app_events?: boolean
           in_app_marketplace?: boolean
+          in_app_messages?: boolean
           in_app_opportunities?: boolean
+          push_enabled?: boolean
           sms_enabled?: boolean
           updated_at?: string
           user_id: string
@@ -1352,7 +1463,9 @@ export type Database = {
           in_app_announcements?: boolean
           in_app_events?: boolean
           in_app_marketplace?: boolean
+          in_app_messages?: boolean
           in_app_opportunities?: boolean
+          push_enabled?: boolean
           sms_enabled?: boolean
           updated_at?: string
           user_id?: string
@@ -1882,6 +1995,51 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          is_active: boolean
+          last_error: string | null
+          last_used_at: string | null
+          p256dh: string
+          topics: string[]
+          updated_at: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          is_active?: boolean
+          last_error?: string | null
+          last_used_at?: string | null
+          p256dh: string
+          topics?: string[]
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          is_active?: boolean
+          last_error?: string | null
+          last_used_at?: string | null
+          p256dh?: string
+          topics?: string[]
+          updated_at?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       receipts: {
         Row: {
           amount_ngn: number
@@ -2234,6 +2392,54 @@ export type Database = {
         Args: { p_application_id: string; p_notes?: string }
         Returns: Json
       }
+      create_marketplace_conversation: {
+        Args: {
+          p_business_id: string
+          p_buyer_contact?: string
+          p_buyer_name?: string
+          p_listing_id?: string
+          p_message?: string
+          p_subject?: string
+        }
+        Returns: Json
+      }
+      deactivate_push_subscriptions: {
+        Args: {
+          p_reason?: string
+          p_server_secret?: string
+          p_subscription_ids: string[]
+        }
+        Returns: number
+      }
+      get_push_targets_for_broadcast: {
+        Args: {
+          p_audience?: string
+          p_category?: string
+          p_server_secret?: string
+          p_target_role_id?: string
+        }
+        Returns: {
+          auth: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }[]
+      }
+      get_push_targets_for_users: {
+        Args: {
+          p_category?: string
+          p_server_secret?: string
+          p_user_ids: string[]
+        }
+        Returns: {
+          auth: string
+          endpoint: string
+          id: string
+          p256dh: string
+          user_id: string
+        }[]
+      }
       publish_constitution_version: {
         Args: { p_version_id: string }
         Returns: undefined
@@ -2241,6 +2447,14 @@ export type Database = {
       reject_membership_application: {
         Args: { p_application_id: string; p_reason: string }
         Returns: undefined
+      }
+      remove_push_subscription: {
+        Args: { p_endpoint: string }
+        Returns: boolean
+      }
+      reply_marketplace_conversation: {
+        Args: { p_body: string; p_conversation_id: string }
+        Returns: Json
       }
       request_application_clarification: {
         Args: { p_application_id: string; p_note: string }
@@ -2258,6 +2472,16 @@ export type Database = {
       update_member_status: {
         Args: { p_new_status: string; p_reason: string; p_user_id: string }
         Returns: undefined
+      }
+      upsert_push_subscription: {
+        Args: {
+          p_auth: string
+          p_endpoint: string
+          p_p256dh: string
+          p_topics?: string[]
+          p_user_agent?: string
+        }
+        Returns: Json
       }
       verify_membership_card: { Args: { p_token: string }; Returns: Json }
     }

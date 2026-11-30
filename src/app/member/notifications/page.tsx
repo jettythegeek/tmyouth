@@ -4,10 +4,12 @@ import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
+import { RevealGroup } from "@/components/animate-ui";
 import {
   MarkAllNotificationsReadButton,
   MarkNotificationReadButton,
 } from "@/components/member/NotificationActions";
+import { PushNotificationManager } from "@/components/pwa/PushNotificationManager";
 import { Badge, Card, CardContent, EmptyState, buttonStyles } from "@/components/ui";
 
 function resolveMemberNotificationHref(rawUrl: string | null): string | null {
@@ -46,6 +48,8 @@ export default async function MemberNotificationsPage() {
         }
       />
 
+      <PushNotificationManager compact signedIn />
+
       {items.length === 0 ? (
         <EmptyState
           icon={<Bell className="size-6" />}
@@ -54,7 +58,8 @@ export default async function MemberNotificationsPage() {
         />
       ) : (
         <ul className="space-y-3">
-          {items.map((item) => {
+          <RevealGroup holdDelay={45}>
+            {items.map((item) => {
             const targetHref = resolveMemberNotificationHref(item.link_url);
             return (
               <li key={item.id}>
@@ -107,6 +112,7 @@ export default async function MemberNotificationsPage() {
               </li>
             );
           })}
+          </RevealGroup>
         </ul>
       )}
     </div>

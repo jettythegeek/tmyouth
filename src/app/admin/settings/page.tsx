@@ -86,7 +86,7 @@ export default async function AdminSettingsPage({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Settings className="size-5 text-forest" aria-hidden="true" />
+              <Settings className="size-5 shrink-0 text-forest" aria-hidden="true" />
               <span>Platform Module Controls</span>
             </CardTitle>
             <CardDescription>
@@ -128,15 +128,15 @@ export default async function AdminSettingsPage({
             ].map((item) => (
               <label
                 key={item.name}
-                className="flex items-center gap-3 rounded-xl border border-border bg-canvas px-4 py-3 text-sm font-medium text-ink"
+                className="flex items-start gap-3 rounded-xl border border-border bg-canvas px-4 py-3 text-sm font-medium text-ink"
               >
                 <input
                   type="checkbox"
                   name={item.name}
                   defaultChecked={item.checked}
-                  className="size-4 accent-forest"
+                  className="mt-0.5 size-4 shrink-0 accent-forest"
                 />
-                <span>{item.label}</span>
+                <span className="min-w-0 break-words">{item.label}</span>
               </label>
             ))}
           </CardContent>
@@ -147,14 +147,14 @@ export default async function AdminSettingsPage({
             <CardTitle>Public Transparency</CardTitle>
           </CardHeader>
           <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <label className="flex items-center gap-3 rounded-xl border border-border bg-canvas px-4 py-3 text-sm font-medium text-ink">
+            <label className="flex items-start gap-3 rounded-xl border border-border bg-canvas px-4 py-3 text-sm font-medium text-ink">
               <input
                 type="checkbox"
                 name="show_verified_impact_stats"
                 defaultChecked={settings.show_verified_impact_stats}
-                className="size-4 accent-forest"
+                className="mt-0.5 size-4 shrink-0 accent-forest"
               />
-              <span>Show verified impact statistics publicly</span>
+              <span className="min-w-0 break-words">Show verified impact statistics publicly</span>
             </label>
           </CardContent>
         </Card>
@@ -190,12 +190,12 @@ export default async function AdminSettingsPage({
                   defaultValue={settings.official_contacts.office_address ?? ""}
                 />
               </FormField>
-              <label className="inline-flex items-center gap-2 text-sm font-medium text-ink">
+              <label className="flex items-start gap-2.5 text-sm font-medium text-ink">
                 <input
                   type="checkbox"
                   name="contacts_confirmed"
                   defaultChecked={settings.official_contacts.confirmed}
-                  className="size-4 accent-forest"
+                  className="mt-0.5 size-4 shrink-0 accent-forest"
                 />
                 <span>Official contacts confirmed by TPYA Executive</span>
               </label>
@@ -210,7 +210,7 @@ export default async function AdminSettingsPage({
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <FormField id="set-min-age" label="Minimum Age" required>
                   <Input
                     name="min_age"
@@ -242,21 +242,21 @@ export default async function AdminSettingsPage({
                   placeholder="Leave blank if not yet adopted"
                 />
               </FormField>
-              <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <label className="flex items-start gap-2.5 text-sm font-medium text-ink">
                 <input
                   type="checkbox"
                   name="residency_required"
                   defaultChecked={settings.governance_rules.residency_required}
-                  className="size-4 accent-forest"
+                  className="mt-0.5 size-4 shrink-0 accent-forest"
                 />
                 <span>Trademore Estate residency required</span>
               </label>
-              <label className="flex items-center gap-2 text-sm font-medium text-ink">
+              <label className="flex items-start gap-2.5 text-sm font-medium text-ink">
                 <input
                   type="checkbox"
                   name="rules_confirmed"
                   defaultChecked={settings.governance_rules.confirmed}
-                  className="size-4 accent-forest"
+                  className="mt-0.5 size-4 shrink-0 accent-forest"
                 />
                 <span>Governance rules formally adopted</span>
               </label>
@@ -279,7 +279,7 @@ export default async function AdminSettingsPage({
                 placeholder="e.g. EXCO resolution 2026-03: Enabled committees module for pilot testing"
               />
             </FormField>
-            <ActionSubmitButton pendingLabel="Saving settings...">
+            <ActionSubmitButton pendingLabel="Saving settings..." className="w-full sm:w-auto">
               Save Governance Settings
             </ActionSubmitButton>
           </CardContent>
@@ -304,8 +304,8 @@ export default async function AdminSettingsPage({
                     key={log.id}
                     className="flex flex-col gap-1 rounded-xl border border-border bg-canvas px-4 py-3 text-sm sm:flex-row sm:items-center sm:justify-between"
                   >
-                    <span className="font-medium text-ink">{log.summary}</span>
-                    <span className="text-xs text-muted whitespace-nowrap">
+                    <span className="min-w-0 break-words font-medium text-ink">{log.summary}</span>
+                    <span className="shrink-0 text-xs text-muted whitespace-nowrap">
                       {formatDateTime(log.created_at)}
                     </span>
                   </li>

@@ -253,10 +253,10 @@ export default async function AdminOverviewPage({
                 </div>
 
                 <div className="flex items-start gap-2">
-                  <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
+                  <h1 className="min-w-0 font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl">
                     Executive Operations Overview
                   </h1>
-                  <SparkAccent color="lime" className="-mt-1 size-6" />
+                  <SparkAccent color="lime" className="-mt-1 size-6 shrink-0" />
                 </div>
 
                 <p className="max-w-3xl font-sans text-sm leading-relaxed text-[#E5F0D5] sm:text-base">
@@ -351,7 +351,7 @@ export default async function AdminOverviewPage({
         <Reveal delay={120}>
           <Card className="rounded-2xl border-[#DCE7D8] bg-white shadow-none">
             <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
+              <div className="min-w-0 flex-1">
                 <CardTitle className="text-[#1C4425]">
                   Recent Audit Activity
                 </CardTitle>
@@ -365,6 +365,7 @@ export default async function AdminOverviewPage({
                   variant: "outline",
                   size: "sm",
                   pill: true,
+                  className: "w-full shrink-0 sm:w-auto",
                 })}
               >
                 View Full Audit Log
@@ -400,7 +401,7 @@ export default async function AdminOverviewPage({
                     render: (row) => (
                       <Badge
                         variant="forest"
-                        className="border-[#CFE4B8] bg-[#E5F0D5] text-[#1C4425]"
+                        className="break-all border-[#CFE4B8] bg-[#E5F0D5] text-[#1C4425]"
                       >
                         {row.action}
                       </Badge>
@@ -410,7 +411,7 @@ export default async function AdminOverviewPage({
                     key: "entity",
                     header: "Entity",
                     render: (row) => (
-                      <span className="text-xs font-semibold text-muted">
+                      <span className="break-all text-xs font-semibold text-muted">
                         {row.entity_type}
                       </span>
                     ),
@@ -419,7 +420,9 @@ export default async function AdminOverviewPage({
                     key: "summary",
                     header: "Summary",
                     render: (row) => (
-                      <span className="text-sm text-[#1C4425]">{row.summary}</span>
+                      <span className="break-words text-sm text-[#1C4425]">
+                        {row.summary}
+                      </span>
                     ),
                   },
                   {

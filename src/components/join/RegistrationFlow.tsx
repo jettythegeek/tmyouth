@@ -539,7 +539,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
                 key={item.id}
                 aria-current={isCurrent ? "step" : undefined}
                 className={[
-                  "flex min-w-0 items-center justify-center gap-1 rounded-xl border px-1.5 py-2 text-center text-[11px] font-semibold sm:gap-1.5 sm:px-2.5 sm:text-xs",
+                  "flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-1.5 text-center text-[11px] font-semibold sm:flex-row sm:gap-1.5 sm:px-2.5 sm:py-2 sm:text-xs",
                   isCurrent
                     ? "border-[#D64215] bg-[#FFF1EB] text-[#B5340E]"
                     : isDone
@@ -560,7 +560,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
                 >
                   {isDone ? <Check className="size-2.5" /> : item.id}
                 </span>
-                <span className="truncate">{item.short}</span>
+                <span className="max-w-full truncate">{item.short}</span>
               </li>
             );
           })}

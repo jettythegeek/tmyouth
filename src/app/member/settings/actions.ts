@@ -52,6 +52,7 @@ export async function updateNotificationPreferencesAction(
   const { error } = await supabase.from("notification_preferences").upsert(
     {
       user_id: ctx.user.id,
+      push_enabled: formData.get("push_enabled") === "on",
       email_enabled: formData.get("email_enabled") === "on",
       sms_enabled: formData.get("sms_enabled") === "on",
       whatsapp_enabled: formData.get("whatsapp_enabled") === "on",
@@ -59,6 +60,7 @@ export async function updateNotificationPreferencesAction(
       in_app_events: formData.get("in_app_events") === "on",
       in_app_opportunities: formData.get("in_app_opportunities") === "on",
       in_app_marketplace: formData.get("in_app_marketplace") === "on",
+      in_app_messages: formData.get("in_app_messages") === "on",
     },
     { onConflict: "user_id" },
   );

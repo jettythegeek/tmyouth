@@ -14,17 +14,36 @@ export default async function MemberLayout({
   const ctx = await requireAuth("/member/dashboard");
   const supabase = await createClient();
 
-  const { count: unreadCount } = await supabase
-    .from("notifications")
-    .select("id", { count: "exact", head: true })
-    .eq("user_id", ctx.user.id)
-    .eq("is_read", false);
+  const [{ count: unreadCount }, { data: unreadThreads }] = await Promise.all([
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", ctx.user.id)
+      .eq("is_read", false),
+    supabase
+      .from("marketplace_conversations")
+      .select("seller_id, buyer_id, seller_unread_count, buyer_unread_count")
+      .or(`seller_id.eq.${ctx.user.id},buyer_id.eq.${ctx.user.id}`),
+  ]);
+
+  const unreadMsgCount = (unreadThreads ?? []).reduce((sum, conv) => {
+    if (conv.seller_id === ctx.user.id) return sum + conv.seller_unread_count;
+    if (conv.buyer_id === ctx.user.id) return sum + conv.buyer_unread_count;
+    return sum;
+  }, 0);
 
   const unreadBadge =
     unreadCount && unreadCount > 0
       ? unreadCount > 99
         ? "99+"
         : String(unreadCount)
+      : undefined;
+
+  const unreadMessagesBadge =
+    unreadMsgCount > 0
+      ? unreadMsgCount > 99
+        ? "99+"
+        : String(unreadMsgCount)
       : undefined;
 
   // Keep feature-flagged items visible so members see the honest FeatureGateNotice when clicked
@@ -35,6 +54,14 @@ export default async function MemberLayout({
         label: item.label,
         iconName: item.iconName,
         badge: unreadBadge,
+      };
+    }
+    if (item.href === "/member/messages" && unreadMessagesBadge) {
+      return {
+        href: item.href,
+        label: item.label,
+        iconName: item.iconName,
+        badge: unreadMessagesBadge,
       };
     }
     return {

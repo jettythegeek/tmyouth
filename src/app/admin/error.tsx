@@ -28,26 +28,26 @@ export default function AdminError({
           >
             <AlertTriangle className="size-5" />
           </div>
-          <div className="space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-1.5">
             <h1 className="font-display text-xl font-bold text-ink">
               Something went wrong in the Admin Portal
             </h1>
-            <p className="text-sm text-muted leading-relaxed">
+            <p className="text-sm text-muted break-words leading-relaxed">
               {error.message || "An unexpected error occurred while loading this module."}
             </p>
             {error.digest && (
-              <p className="text-xs text-muted">Reference: {error.digest}</p>
+              <p className="text-xs text-muted break-all">Reference: {error.digest}</p>
             )}
           </div>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <Button type="button" onClick={() => reset()}>
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:gap-3">
+          <Button type="button" onClick={() => reset()} className="w-full sm:w-auto">
             <RefreshCw className="size-4" aria-hidden="true" />
             <span>Try Again</span>
           </Button>
           <Link
             href="/admin/overview"
-            className={buttonStyles({ variant: "outline" })}
+            className={buttonStyles({ variant: "outline", className: "w-full sm:w-auto" })}
           >
             Back to Overview
           </Link>

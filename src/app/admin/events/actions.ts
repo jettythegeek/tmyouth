@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requirePermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { sendPushBroadcast } from "@/lib/push";
 import { eventSchema } from "@/lib/validators";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl, createAdminSlug } from "@/components/admin";
@@ -40,10 +41,11 @@ export async function createEventAction(formData: FormData) {
 
   const publishNow = formData.get("publish_now") === "on";
   const supabase = await createClient();
+  const slug = createAdminSlug(parsed.data.title);
   const { data, error } = await supabase
     .from("events")
     .insert({
-      slug: createAdminSlug(parsed.data.title),
+      slug,
       title: parsed.data.title,
       category: parsed.data.category,
       description: parsed.data.description,
@@ -79,6 +81,23 @@ export async function createEventAction(formData: FormData) {
     entityId: data?.id ?? null,
     summary: `Created event "${parsed.data.title}" (${publishNow ? "published" : "draft"})`,
   });
+
+  if (publishNow) {
+    await sendPushBroadcast({
+      category: "events",
+      audience:
+        parsed.data.visibility === "members_only" ? "members_only" : "public",
+      payload: {
+        title: `New Event: ${parsed.data.title}`,
+        body: parsed.data.venue
+          ? `${parsed.data.venue} — ${parsed.data.description.slice(0, 140)}`
+          : parsed.data.description.slice(0, 160),
+        url: `/events/${slug}`,
+        category: "events",
+        tag: `tpya-event-${data?.id ?? slug}`,
+      },
+    });
+  }
 
   revalidatePath("/admin/events");
   revalidatePath("/events");
@@ -167,7 +186,7 @@ export async function transitionEventStatusAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updatedEvent, error } = await supabase
     .from("events")
     .update({
       status: nextStatus,
@@ -175,7 +194,9 @@ export async function transitionEventStatusAction(formData: FormData) {
         ? { published_at: new Date().toISOString() }
         : {}),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, slug, title, description, venue, visibility")
+    .maybeSingle();
 
   if (error) {
     redirect(buildAdminRedirectUrl("/admin/events", { error: error.message }));
@@ -188,6 +209,23 @@ export async function transitionEventStatusAction(formData: FormData) {
     entityId: id,
     summary: `Marked event status as ${nextStatus}`,
   });
+
+  if (nextStatus === "published" && updatedEvent) {
+    await sendPushBroadcast({
+      category: "events",
+      audience:
+        updatedEvent.visibility === "members_only" ? "members_only" : "public",
+      payload: {
+        title: `New Event: ${updatedEvent.title}`,
+        body: updatedEvent.venue
+          ? `${updatedEvent.venue} — ${updatedEvent.description.slice(0, 140)}`
+          : updatedEvent.description.slice(0, 160),
+        url: `/events/${updatedEvent.slug}`,
+        category: "events",
+        tag: `tpya-event-${updatedEvent.id}`,
+      },
+    });
+  }
 
   revalidatePath("/admin/events");
   revalidatePath("/events");

@@ -9,6 +9,7 @@ import {
   requirePermission,
 } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { sendPushBroadcast } from "@/lib/push";
 import { announcementSchema } from "@/lib/validators";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl, createAdminSlug } from "@/components/admin";
@@ -50,10 +51,11 @@ export async function createAnnouncementAction(formData: FormData) {
         : "draft";
 
   const supabase = await createClient();
+  const slug = createAdminSlug(parsed.data.title);
   const { data, error } = await supabase
     .from("announcements")
     .insert({
-      slug: createAdminSlug(parsed.data.title),
+      slug,
       title: parsed.data.title,
       excerpt: parsed.data.excerpt || null,
       body: parsed.data.body,
@@ -80,6 +82,24 @@ export async function createAnnouncementAction(formData: FormData) {
     entityId: data?.id ?? null,
     summary: `Created announcement "${parsed.data.title}" (${status})`,
   });
+
+  if (status === "published") {
+    await sendPushBroadcast({
+      category: "announcements",
+      audience: parsed.data.audience,
+      payload: {
+        title: `New Announcement: ${parsed.data.title}`,
+        body: (parsed.data.excerpt || parsed.data.body).slice(0, 180),
+        url:
+          parsed.data.audience === "public"
+            ? `/announcements/${slug}`
+            : "/member/announcements",
+        category: "announcements",
+        tag: `tpya-announcement-${data?.id ?? slug}`,
+        urgent: parsed.data.priority === "urgent",
+      },
+    });
+  }
 
   revalidatePath("/admin/announcements");
   revalidatePath("/announcements");
@@ -129,7 +149,7 @@ export async function transitionAnnouncementAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updatedAnn, error } = await supabase
     .from("announcements")
     .update({
       status: nextStatus,
@@ -139,7 +159,9 @@ export async function transitionAnnouncementAction(formData: FormData) {
         ? { published_at: new Date().toISOString() }
         : {}),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, slug, title, excerpt, body, audience, priority")
+    .maybeSingle();
 
   if (error) {
     redirect(buildAdminRedirectUrl("/admin/announcements", { error: error.message }));
@@ -153,6 +175,28 @@ export async function transitionAnnouncementAction(formData: FormData) {
     summary: `Transitioned announcement to ${nextStatus}`,
     metadata: rejectionReason ? { rejection_reason: rejectionReason } : {},
   });
+
+  if (nextStatus === "published" && updatedAnn) {
+    const pushAudience =
+      updatedAnn.audience === "members" || updatedAnn.audience === "officers"
+        ? updatedAnn.audience
+        : "public";
+    await sendPushBroadcast({
+      category: "announcements",
+      audience: pushAudience,
+      payload: {
+        title: `New Announcement: ${updatedAnn.title}`,
+        body: (updatedAnn.excerpt || updatedAnn.body).slice(0, 180),
+        url:
+          pushAudience === "public"
+            ? `/announcements/${updatedAnn.slug}`
+            : "/member/announcements",
+        category: "announcements",
+        tag: `tpya-announcement-${updatedAnn.id}`,
+        urgent: updatedAnn.priority === "urgent",
+      },
+    });
+  }
 
   revalidatePath("/admin/announcements");
   revalidatePath("/announcements");

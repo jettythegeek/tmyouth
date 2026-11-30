@@ -21,6 +21,7 @@ export const MEMBER_NAV_ITEMS: MemberNavEntry[] = [
   { href: "/member/saved-opportunities", label: "Saved Opps", iconName: "award" },
   { href: "/member/businesses", label: "My Business", iconName: "store" },
   { href: "/member/listings", label: "Business Listings", iconName: "clipboard" },
+  { href: "/member/messages", label: "Marketplace Messages", iconName: "message" },
   { href: "/member/events", label: "Events & RSVPs", iconName: "calendar" },
   { href: "/member/directory", label: "Directory", iconName: "users", featureFlag: "committees" },
   { href: "/member/committees", label: "Committees", iconName: "building", featureFlag: "committees" },

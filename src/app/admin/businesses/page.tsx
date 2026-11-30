@@ -83,7 +83,10 @@ export default async function AdminBusinessesPage({
         errorMessage={errorMessage || error?.message}
       />
 
-      <nav aria-label="Business status filter" className="flex flex-wrap gap-2">
+      <nav
+        aria-label="Business status filter"
+        className="flex-wrap-balance flex gap-2"
+      >
         {STATUS_TABS.map((tab) => (
           <Link
             key={tab.key}
@@ -108,10 +111,10 @@ export default async function AdminBusinessesPage({
         <div className="space-y-4">
           {businesses.map((biz) => (
             <Card key={biz.id}>
-              <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-                <div className="space-y-1">
+              <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <CardTitle>{biz.name}</CardTitle>
+                    <CardTitle className="break-words">{biz.name}</CardTitle>
                     <StatusBadge status={biz.status} />
                     {biz.is_featured && (
                       <Badge variant="gold">
@@ -127,7 +130,7 @@ export default async function AdminBusinessesPage({
                   </CardDescription>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex shrink-0 flex-wrap gap-2">
                   <form action={toggleFeatureBusinessAction}>
                     <input type="hidden" name="id" value={biz.id} />
                     <input
@@ -153,14 +156,14 @@ export default async function AdminBusinessesPage({
               </CardHeader>
 
               <CardContent className="space-y-4">
-                <p className="text-sm text-ink whitespace-pre-line">
+                <p className="text-sm text-ink break-words whitespace-pre-line">
                   {biz.description}
                 </p>
 
-                <div className="flex flex-wrap gap-4 text-xs text-muted">
+                <div className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted">
                   <span>Phone: {biz.public_phone || "—"}</span>
                   <span>WhatsApp: {biz.public_whatsapp || "—"}</span>
-                  <span>Email: {biz.public_email || "—"}</span>
+                  <span className="break-all">Email: {biz.public_email || "—"}</span>
                   <span>
                     Contact Consent: {biz.contact_consent_given ? "Yes" : "No"}
                   </span>
@@ -173,55 +176,66 @@ export default async function AdminBusinessesPage({
                   </div>
                 )}
 
-                <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
-                  {biz.status === "pending_review" && (
-                    <form
-                      action={moderateBusinessAction}
-                      className="flex flex-col gap-2 rounded-xl border border-[#f2d08a] bg-[#fffaf0] p-3.5"
-                    >
-                      <input type="hidden" name="id" value={biz.id} />
-                      <input type="hidden" name="next_status" value="rejected" />
-                      <FormField
-                        id={`rej-biz-${biz.id}`}
-                        label="Reject Submission (Mandatory Reason)"
-                        required
+                {(biz.status === "pending_review" ||
+                  biz.status !== "suspended") && (
+                  <div className="grid grid-cols-1 gap-3 border-t border-border pt-3 sm:grid-cols-2">
+                    {biz.status === "pending_review" && (
+                      <form
+                        action={moderateBusinessAction}
+                        className="flex flex-col gap-2 rounded-xl border border-[#f2d08a] bg-[#fffaf0] p-3.5"
                       >
-                        <Input
-                          name="reason"
+                        <input type="hidden" name="id" value={biz.id} />
+                        <input type="hidden" name="next_status" value="rejected" />
+                        <FormField
+                          id={`rej-biz-${biz.id}`}
+                          label="Reject Submission (Mandatory Reason)"
                           required
-                          placeholder="State what needs correction..."
-                        />
-                      </FormField>
-                      <ActionSubmitButton variant="secondary" size="sm">
-                        Reject Business
-                      </ActionSubmitButton>
-                    </form>
-                  )}
+                        >
+                          <Input
+                            name="reason"
+                            required
+                            placeholder="State what needs correction..."
+                          />
+                        </FormField>
+                        <ActionSubmitButton
+                          variant="secondary"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                        >
+                          Reject Business
+                        </ActionSubmitButton>
+                      </form>
+                    )}
 
-                  {biz.status !== "suspended" && (
-                    <form
-                      action={moderateBusinessAction}
-                      className="flex flex-col gap-2 rounded-xl border border-[#f5b8b8] bg-[#fff5f5] p-3.5"
-                    >
-                      <input type="hidden" name="id" value={biz.id} />
-                      <input type="hidden" name="next_status" value="suspended" />
-                      <FormField
-                        id={`sus-biz-${biz.id}`}
-                        label="Suspend Business (Mandatory Reason)"
-                        required
+                    {biz.status !== "suspended" && (
+                      <form
+                        action={moderateBusinessAction}
+                        className="flex flex-col gap-2 rounded-xl border border-[#f5b8b8] bg-[#fff5f5] p-3.5"
                       >
-                        <Input
-                          name="reason"
+                        <input type="hidden" name="id" value={biz.id} />
+                        <input type="hidden" name="next_status" value="suspended" />
+                        <FormField
+                          id={`sus-biz-${biz.id}`}
+                          label="Suspend Business (Mandatory Reason)"
                           required
-                          placeholder="Policy or compliance reason..."
-                        />
-                      </FormField>
-                      <ActionSubmitButton variant="danger" size="sm">
-                        Suspend Business
-                      </ActionSubmitButton>
-                    </form>
-                  )}
-                </div>
+                        >
+                          <Input
+                            name="reason"
+                            required
+                            placeholder="Policy or compliance reason..."
+                          />
+                        </FormField>
+                        <ActionSubmitButton
+                          variant="danger"
+                          size="sm"
+                          className="w-full sm:w-auto"
+                        >
+                          Suspend Business
+                        </ActionSubmitButton>
+                      </form>
+                    )}
+                  </div>
+                )}
               </CardContent>
             </Card>
           ))}
