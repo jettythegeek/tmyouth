@@ -93,10 +93,125 @@ export async function createOfficialOpportunityAction(formData: FormData) {
 
   revalidatePath("/admin/opportunities");
   revalidatePath("/opportunities");
+  revalidatePath("/member/opportunities");
   redirect(
     buildAdminRedirectUrl("/admin/opportunities", {
       status: "published",
       success: "Official opportunity published.",
+    }),
+  );
+}
+
+export async function updateOpportunityAction(formData: FormData) {
+  const ctx = await requirePermission("opportunities.moderate", {
+    redirectOnDenied: false,
+  });
+
+  const id = String(formData.get("id") ?? "").trim();
+  const parsed = opportunitySubmissionSchema.safeParse({
+    title: formData.get("title"),
+    organisation: formData.get("organisation"),
+    category: formData.get("category"),
+    description: formData.get("description"),
+    eligibility: formData.get("eligibility") || "",
+    location: formData.get("location") || "",
+    work_mode: formData.get("work_mode") || "onsite",
+    deadline: formData.get("deadline") || "",
+    application_url: formData.get("application_url") || "",
+    source_name: formData.get("source_name"),
+    source_url: formData.get("source_url") || "",
+  });
+
+  if (!id || !parsed.success) {
+    redirect(
+      buildAdminRedirectUrl("/admin/opportunities", {
+        error: parsed.success
+          ? "Missing opportunity ID."
+          : parsed.error.issues[0]?.message ?? "Invalid opportunity update.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("opportunities")
+    .update({
+      title: parsed.data.title,
+      organisation: parsed.data.organisation,
+      category: parsed.data.category,
+      description: parsed.data.description,
+      eligibility: parsed.data.eligibility || null,
+      location: parsed.data.location || null,
+      work_mode: parsed.data.work_mode,
+      deadline: parsed.data.deadline
+        ? new Date(parsed.data.deadline).toISOString()
+        : null,
+      application_url: parsed.data.application_url || null,
+      source_name: parsed.data.source_name,
+      source_url: parsed.data.source_url || null,
+    })
+    .eq("id", id);
+
+  if (error) {
+    redirect(
+      buildAdminRedirectUrl("/admin/opportunities", { error: error.message }),
+    );
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "opportunity.updated",
+    entityType: "opportunity",
+    entityId: id,
+    summary: `Updated opportunity "${parsed.data.title}"`,
+  });
+
+  revalidatePath("/admin/opportunities");
+  revalidatePath("/opportunities");
+  revalidatePath("/member/opportunities");
+  redirect(
+    buildAdminRedirectUrl("/admin/opportunities", {
+      success: "Opportunity updated.",
+    }),
+  );
+}
+
+export async function deleteOpportunityAction(formData: FormData) {
+  const ctx = await requirePermission("opportunities.moderate", {
+    redirectOnDenied: false,
+  });
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    redirect(
+      buildAdminRedirectUrl("/admin/opportunities", {
+        error: "Missing opportunity ID.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("opportunities").delete().eq("id", id);
+  if (error) {
+    redirect(
+      buildAdminRedirectUrl("/admin/opportunities", { error: error.message }),
+    );
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "opportunity.deleted",
+    entityType: "opportunity",
+    entityId: id,
+    summary: "Deleted opportunity",
+  });
+
+  revalidatePath("/admin/opportunities");
+  revalidatePath("/opportunities");
+  revalidatePath("/member/opportunities");
+  redirect(
+    buildAdminRedirectUrl("/admin/opportunities", {
+      success: "Opportunity deleted.",
     }),
   );
 }
@@ -203,6 +318,7 @@ export async function moderateOpportunityAction(formData: FormData) {
 
   revalidatePath("/admin/opportunities");
   revalidatePath("/opportunities");
+  revalidatePath("/member/opportunities");
   redirect(
     buildAdminRedirectUrl("/admin/opportunities", {
       success: `Opportunity updated to ${nextStatus}.`,

@@ -72,9 +72,11 @@ export async function assignRoleAction(formData: FormData) {
       target_user_id: parsed.data.user_id,
       role_slug: role.slug,
       scope_type: parsed.data.scope_type,
+      scope_id: parsed.data.scope_id || null,
     },
   });
 
+  revalidatePath("/admin", "layout");
   revalidatePath("/admin/roles");
   redirect(
     buildAdminRedirectUrl("/admin/roles", {
@@ -104,6 +106,28 @@ export async function revokeRoleAction(formData: FormData) {
     redirect(buildAdminRedirectUrl("/admin/roles", { error: "Assignment not found." }));
   }
 
+  const { data: targetRole } = await supabase
+    .from("roles")
+    .select("slug, name")
+    .eq("id", existing.role_id)
+    .maybeSingle();
+
+  if (targetRole?.slug === "member") {
+    redirect(
+      buildAdminRedirectUrl("/admin/roles", {
+        error: "The base Member role cannot be revoked.",
+      }),
+    );
+  }
+
+  if (existing.user_id === ctx.user.id && targetRole?.slug === "super_admin") {
+    redirect(
+      buildAdminRedirectUrl("/admin/roles", {
+        error: "You cannot revoke your own Super Admin role to prevent admin lockout.",
+      }),
+    );
+  }
+
   const { error } = await supabase
     .from("role_assignments")
     .update({ revoked_at: new Date().toISOString() })
@@ -118,10 +142,15 @@ export async function revokeRoleAction(formData: FormData) {
     action: "rbac.role_revoked",
     entityType: "role_assignment",
     entityId: assignmentId,
-    summary: `Revoked role assignment for user ${existing.user_id}`,
-    metadata: { target_user_id: existing.user_id, role_id: existing.role_id },
+    summary: `Revoked "${targetRole?.name ?? "role"}" from user ${existing.user_id}`,
+    metadata: {
+      target_user_id: existing.user_id,
+      role_id: existing.role_id,
+      role_slug: targetRole?.slug ?? null,
+    },
   });
 
+  revalidatePath("/admin", "layout");
   revalidatePath("/admin/roles");
   redirect(
     buildAdminRedirectUrl("/admin/roles", {

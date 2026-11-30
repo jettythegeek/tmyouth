@@ -63,3 +63,42 @@ export async function moderateReviewAction(formData: FormData) {
     }),
   );
 }
+
+export async function deleteReviewAction(formData: FormData) {
+  const ctx = await requirePermission("marketplace.moderate", {
+    redirectOnDenied: false,
+  });
+
+  const id = String(formData.get("id") ?? "").trim();
+  if (!id) {
+    redirect(
+      buildAdminRedirectUrl("/admin/reviews", { error: "Missing review ID." }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("business_reviews")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/reviews", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "business_review.deleted",
+    entityType: "business_review",
+    entityId: id,
+    summary: "Deleted business review",
+  });
+
+  revalidatePath("/admin/reviews");
+  revalidatePath("/marketplace");
+  redirect(
+    buildAdminRedirectUrl("/admin/reviews", {
+      success: "Review deleted.",
+    }),
+  );
+}

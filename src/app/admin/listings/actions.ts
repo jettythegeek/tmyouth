@@ -114,3 +114,46 @@ export async function handleListingReportAction(formData: FormData) {
     }),
   );
 }
+
+export async function moderateConversationAction(formData: FormData) {
+  const ctx = await requirePermission("marketplace.moderate", {
+    redirectOnDenied: false,
+  });
+
+  const conversationId = String(formData.get("conversation_id") ?? "").trim();
+  const nextStatus = String(formData.get("next_status") ?? "").trim();
+
+  if (!conversationId || !["open", "closed"].includes(nextStatus)) {
+    redirect(
+      buildAdminRedirectUrl("/admin/listings", {
+        error: "Invalid conversation moderation action.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("marketplace_conversations")
+    .update({ status: nextStatus })
+    .eq("id", conversationId);
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/listings", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: `marketplace_conversation.${nextStatus}`,
+    entityType: "marketplace_conversation",
+    entityId: conversationId,
+    summary: `Moderator set marketplace conversation status to ${nextStatus}`,
+  });
+
+  revalidatePath("/admin/listings");
+  revalidatePath("/member/messages");
+  redirect(
+    buildAdminRedirectUrl("/admin/listings", {
+      success: `Conversation marked ${nextStatus}.`,
+    }),
+  );
+}

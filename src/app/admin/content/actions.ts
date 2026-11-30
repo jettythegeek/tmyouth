@@ -174,7 +174,7 @@ export async function transitionCmsPageAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("pages")
     .update({
       status: nextStatus,
@@ -184,7 +184,9 @@ export async function transitionCmsPageAction(formData: FormData) {
         ? { published_at: new Date().toISOString() }
         : {}),
     })
-    .eq("id", id);
+    .eq("id", id)
+    .select("slug")
+    .maybeSingle();
 
   if (error) {
     redirect(buildAdminRedirectUrl("/admin/content", { error: error.message }));
@@ -200,9 +202,53 @@ export async function transitionCmsPageAction(formData: FormData) {
   });
 
   revalidatePath("/admin/content");
+  if (updated?.slug) {
+    revalidatePath(`/p/${updated.slug}`);
+  }
   redirect(
     buildAdminRedirectUrl("/admin/content", {
       success: `Page status updated to ${nextStatus.replaceAll("_", " ")}.`,
+    }),
+  );
+}
+
+export async function deleteCmsPageAction(formData: FormData) {
+  const ctx = await requirePermission("cms.manage", { redirectOnDenied: false });
+  const id = String(formData.get("id") ?? "").trim();
+
+  if (!id) {
+    redirect(
+      buildAdminRedirectUrl("/admin/content", { error: "Missing page ID." }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: page } = await supabase
+    .from("pages")
+    .select("id, title, slug")
+    .eq("id", id)
+    .maybeSingle();
+
+  const { error } = await supabase.from("pages").delete().eq("id", id);
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/content", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "cms.page_deleted",
+    entityType: "page",
+    entityId: id,
+    summary: `Deleted CMS page "${page?.title ?? id}"`,
+  });
+
+  revalidatePath("/admin/content");
+  if (page?.slug) {
+    revalidatePath(`/p/${page.slug}`);
+  }
+  redirect(
+    buildAdminRedirectUrl("/admin/content", {
+      success: "CMS page deleted.",
     }),
   );
 }

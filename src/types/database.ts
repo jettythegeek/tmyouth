@@ -2392,6 +2392,10 @@ export type Database = {
         Args: { p_application_id: string; p_notes?: string }
         Returns: Json
       }
+      complete_automatic_membership: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       create_marketplace_conversation: {
         Args: {
           p_business_id: string
@@ -2410,6 +2414,10 @@ export type Database = {
           p_subscription_ids: string[]
         }
         Returns: number
+      }
+      get_admin_push_stats: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
       }
       get_push_targets_for_broadcast: {
         Args: {
@@ -2443,6 +2451,10 @@ export type Database = {
       publish_constitution_version: {
         Args: { p_version_id: string }
         Returns: undefined
+      }
+      reissue_membership_card: {
+        Args: { p_reason?: string; p_user_id: string }
+        Returns: Json
       }
       reject_membership_application: {
         Args: { p_application_id: string; p_reason: string }

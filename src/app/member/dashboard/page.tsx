@@ -282,17 +282,17 @@ export default async function MemberDashboardPage() {
                 <StatusBadge status={membershipStatus} />
               </div>
               <h2 className="font-display text-lg font-bold text-[#1C4425] sm:text-xl">
-                Ready to become a verified TPYA member?
+                Ready to activate your TPYA membership?
               </h2>
               <p className="font-sans text-sm leading-relaxed text-muted">
-                Complete the Trademore Estate, Ubani, Umuahia residency application to
-                receive your official QR-verified Digital Membership Card and list your
-                business.
+                Complete your Trademore Estate, Ubani, Umuahia youth profile to
+                instantly receive your official QR-verifiable Digital Membership Card
+                and list your business.
               </p>
             </div>
             <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap md:shrink-0">
               <Link href="/join" className={`${ORANGE_CTA_CLASSES} w-full sm:w-auto`}>
-                <span>Complete Application</span>
+                <span>Complete Registration</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
               </Link>
               <Link

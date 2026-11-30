@@ -26,6 +26,7 @@ import {
   createOfficerTermAction,
   deleteOfficerTermAction,
   markOfficerPastAction,
+  restoreOfficerCurrentAction,
   togglePublishOfficerTermAction,
   updateOfficerTermAction,
 } from "./actions";
@@ -197,6 +198,19 @@ export default async function AdminOfficersPage({
                     </ActionSubmitButton>
                   </form>
 
+                  {term.is_past && (
+                    <form action={restoreOfficerCurrentAction}>
+                      <input type="hidden" name="id" value={term.id} />
+                      <ActionSubmitButton
+                        variant="secondary"
+                        size="sm"
+                        pendingLabel="Restoring..."
+                      >
+                        Restore to Current
+                      </ActionSubmitButton>
+                    </form>
+                  )}
+
                   {!term.is_published && (
                     <form action={deleteOfficerTermAction}>
                       <input type="hidden" name="id" value={term.id} />
@@ -204,6 +218,7 @@ export default async function AdminOfficersPage({
                         variant="danger"
                         size="sm"
                         pendingLabel="Deleting..."
+                        confirmMessage={`Delete draft officer term "${term.position_title}" (${term.full_name})?`}
                       >
                         Delete
                       </ActionSubmitButton>

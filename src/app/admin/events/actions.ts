@@ -101,6 +101,8 @@ export async function createEventAction(formData: FormData) {
 
   revalidatePath("/admin/events");
   revalidatePath("/events");
+  revalidatePath("/member/events");
+  revalidatePath("/member/dashboard");
   redirect(
     buildAdminRedirectUrl("/admin/events", {
       success: `Event "${parsed.data.title}" created.`,
@@ -160,6 +162,8 @@ export async function updateEventAction(formData: FormData) {
 
   revalidatePath("/admin/events");
   revalidatePath("/events");
+  revalidatePath("/member/events");
+  revalidatePath("/member/dashboard");
   redirect(
     buildAdminRedirectUrl("/admin/events", {
       success: "Event updated.",
@@ -229,9 +233,60 @@ export async function transitionEventStatusAction(formData: FormData) {
 
   revalidatePath("/admin/events");
   revalidatePath("/events");
+  revalidatePath("/member/events");
+  revalidatePath("/member/dashboard");
   redirect(
     buildAdminRedirectUrl("/admin/events", {
       success: `Event marked ${nextStatus}.`,
+    }),
+  );
+}
+
+export async function deleteEventAction(formData: FormData) {
+  const ctx = await requirePermission("events.manage", {
+    redirectOnDenied: false,
+  });
+  const id = String(formData.get("id") ?? "").trim();
+
+  if (!id) {
+    redirect(
+      buildAdminRedirectUrl("/admin/events", { error: "Missing event ID." }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: ev } = await supabase
+    .from("events")
+    .select("id, title, status")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!ev) {
+    redirect(
+      buildAdminRedirectUrl("/admin/events", { error: "Event not found." }),
+    );
+  }
+
+  const { error } = await supabase.from("events").delete().eq("id", id);
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/events", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "event.deleted",
+    entityType: "event",
+    entityId: id,
+    summary: `Deleted event "${ev.title}" (${ev.status})`,
+  });
+
+  revalidatePath("/admin/events");
+  revalidatePath("/events");
+  revalidatePath("/member/events");
+  revalidatePath("/member/dashboard");
+  redirect(
+    buildAdminRedirectUrl("/admin/events", {
+      success: `Event "${ev.title}" deleted.`,
     }),
   );
 }

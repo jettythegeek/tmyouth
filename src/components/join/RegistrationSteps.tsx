@@ -586,7 +586,7 @@ export function RegistrationSteps({
         <div className="rounded-2xl border border-[#DCE8CB] bg-[#F1F8E7]/75 px-4 py-3 text-xs text-[#385147] sm:text-sm">
           <strong className="text-[#1C4425]">NDPA Private Residency:</strong> Your
           street name, house number, and emergency contact are visible only to
-          authorised TPYA Membership reviewers — never shown in public directories.
+          authorised TPYA officers — never shown in public directories.
         </div>
 
         <FormField
@@ -961,7 +961,7 @@ export function RegistrationSteps({
             className="size-5 shrink-0 accent-[#D64215]"
           />
           <span>
-            List my public profile in the Verified Member Directory once approved
+            List my public profile in the Member Directory
           </span>
         </label>
       </div>
@@ -970,7 +970,7 @@ export function RegistrationSteps({
       <div className="space-y-3 rounded-2xl border border-[#DCE8CB] bg-[#F1F8E7]/75 p-4 text-xs sm:text-sm">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE8CB] pb-2">
           <h3 className="font-display font-bold text-[#1C4425]">
-            Quick Application Review
+            Quick Registration Review
           </h3>
           <button
             type="button"

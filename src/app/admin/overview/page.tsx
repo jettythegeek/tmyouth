@@ -1,11 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import {
+  Bell,
   Briefcase,
   Calendar,
-  CheckSquare,
+  Flag,
   Mail,
   MapPin,
+  Megaphone,
+  MessageSquare,
   Shield,
   Store,
   Users,
@@ -59,11 +62,15 @@ export default async function AdminOverviewPage({
   const successMessage = getSearchParamValue(sp.success) || undefined;
 
   const perms = ctx.permissions;
-  const canApps = hasPermission(perms, "applications.review");
   const canMembers = hasPermission(perms, "members.read");
   const canOpps = hasPermission(perms, "opportunities.moderate");
   const canBiz = hasPermission(perms, "marketplace.moderate");
   const canEvents = hasAnyPermission(perms, ["events.manage", "events.checkin"]);
+  const canAnnouncements = hasAnyPermission(perms, [
+    "announcements.create",
+    "announcements.publish",
+  ]);
+  const canBroadcasts = hasPermission(perms, "notifications.send");
   const canEnquiries = hasAnyPermission(perms, [
     "enquiries.manage",
     "enquiries.manage_sensitive",
@@ -74,29 +81,36 @@ export default async function AdminOverviewPage({
     "welfare.manage",
   ]);
   const canAudit = hasPermission(perms, "audit.view");
+  const canPushStats = hasAnyPermission(perms, [
+    "notifications.send",
+    "settings.manage",
+    "audit.view",
+  ]);
 
   const nowIso = new Date().toISOString();
 
   const [
-    pendingAppsRes,
     verifiedMembersRes,
+    totalMembersRes,
     pendingOppsRes,
     pendingBizRes,
+    openReportsRes,
+    pendingReviewsRes,
     upcomingEventsRes,
     openEnquiriesRes,
+    pushStatsRes,
     auditLogsRes,
   ] = await Promise.all([
-    canApps
-      ? supabase
-          .from("membership_applications")
-          .select("id", { count: "exact", head: true })
-          .in("status", ["submitted", "under_review"])
-      : Promise.resolve({ count: null }),
     canMembers
       ? supabase
           .from("member_profiles")
           .select("id", { count: "exact", head: true })
           .eq("membership_status", "verified")
+      : Promise.resolve({ count: null }),
+    canMembers
+      ? supabase
+          .from("member_profiles")
+          .select("id", { count: "exact", head: true })
       : Promise.resolve({ count: null }),
     canOpps
       ? supabase
@@ -107,6 +121,18 @@ export default async function AdminOverviewPage({
     canBiz
       ? supabase
           .from("businesses")
+          .select("id", { count: "exact", head: true })
+          .eq("status", "pending_review")
+      : Promise.resolve({ count: null }),
+    canBiz
+      ? supabase
+          .from("listing_reports")
+          .select("id", { count: "exact", head: true })
+          .in("status", ["open", "reviewing"])
+      : Promise.resolve({ count: null }),
+    canBiz
+      ? supabase
+          .from("business_reviews")
           .select("id", { count: "exact", head: true })
           .eq("status", "pending_review")
       : Promise.resolve({ count: null }),
@@ -129,32 +155,32 @@ export default async function AdminOverviewPage({
           return query;
         })()
       : Promise.resolve({ count: null }),
+    canPushStats
+      ? supabase.rpc("get_admin_push_stats")
+      : Promise.resolve({ data: null }),
     canAudit
       ? supabase
           .from("audit_logs")
-          .select("id, action, entity_type, summary, created_at")
+          .select("id, actor_id, action, entity_type, summary, created_at")
           .order("created_at", { ascending: false })
           .limit(8)
       : Promise.resolve({ data: null }),
   ]);
 
+  const pushStats = (pushStatsRes.data ?? {}) as {
+    active_subscriptions?: number;
+    active_member_devices?: number;
+    active_guest_devices?: number;
+  };
+
   const cards: StatCardItem[] = [];
-  if (canApps) {
-    cards.push({
-      key: "apps",
-      label: "Pending Applications",
-      value: pendingAppsRes.count ?? 0,
-      hint: "Submitted or under review",
-      href: "/admin/applications",
-      Icon: CheckSquare,
-    });
-  }
   if (canMembers) {
+    const totalCount = totalMembersRes.count ?? 0;
     cards.push({
       key: "members",
-      label: "Verified Members",
+      label: "Active Members",
       value: verifiedMembersRes.count ?? 0,
-      hint: "Active verified TPYA profiles",
+      hint: `${totalCount} total accounts · Auto-registration active`,
       href: "/admin/members",
       Icon: Users,
     });
@@ -164,7 +190,7 @@ export default async function AdminOverviewPage({
       key: "opps",
       label: "Pending Opportunities",
       value: pendingOppsRes.count ?? 0,
-      hint: "Awaiting moderation",
+      hint: "Member submissions awaiting review",
       href: "/admin/opportunities",
       Icon: Briefcase,
     });
@@ -174,9 +200,25 @@ export default async function AdminOverviewPage({
       key: "biz",
       label: "Pending Businesses",
       value: pendingBizRes.count ?? 0,
-      hint: "Marketplace queue",
+      hint: "Marketplace verification queue",
       href: "/admin/businesses",
       Icon: Store,
+    });
+    cards.push({
+      key: "reports",
+      label: "Open Listing Reports",
+      value: openReportsRes.count ?? 0,
+      hint: "Flagged marketplace items",
+      href: "/admin/listings",
+      Icon: Flag,
+    });
+    cards.push({
+      key: "reviews",
+      label: "Pending Reviews",
+      value: pendingReviewsRes.count ?? 0,
+      hint: "Business reviews awaiting moderation",
+      href: "/admin/reviews",
+      Icon: MessageSquare,
     });
   }
   if (canEvents) {
@@ -192,7 +234,9 @@ export default async function AdminOverviewPage({
   if (canEnquiries) {
     cards.push({
       key: "enquiries",
-      label: canSensitiveEnquiries ? "Open Enquiries" : "Open General Enquiries",
+      label: canSensitiveEnquiries
+        ? "Open Enquiries"
+        : "Open General Enquiries",
       value: openEnquiriesRes.count ?? 0,
       hint: canSensitiveEnquiries
         ? "Includes confidential queues"
@@ -201,9 +245,37 @@ export default async function AdminOverviewPage({
       Icon: Mail,
     });
   }
+  if (canPushStats) {
+    cards.push({
+      key: "push",
+      label: "Active Push Devices",
+      value: Number(pushStats.active_subscriptions ?? 0),
+      hint: `${Number(pushStats.active_member_devices ?? 0)} member · ${Number(pushStats.active_guest_devices ?? 0)} guest`,
+      href: "/admin/notifications",
+      Icon: Bell,
+    });
+  }
 
   const officerRoles = ctx.roles.filter((r) => r.slug !== "member");
   const auditLogs = auditLogsRes.data ?? [];
+
+  const actorIds = Array.from(
+    new Set(
+      auditLogs
+        .map((row) => row.actor_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const { data: actorProfiles } =
+    actorIds.length > 0 && canMembers
+      ? await supabase
+          .from("member_profiles")
+          .select("id, full_name")
+          .in("id", actorIds)
+      : { data: [] };
+  const actorMap = new Map(
+    (actorProfiles ?? []).map((p) => [p.id, p.full_name]),
+  );
 
   return (
     <div className="space-y-6">
@@ -236,7 +308,7 @@ export default async function AdminOverviewPage({
                       className="size-2 rounded-full bg-[#93D35C]"
                       aria-hidden="true"
                     />
-                    Active Session
+                    Auto-Membership Active
                   </span>
                   {officerRoles.map((role) => (
                     <Badge
@@ -260,35 +332,68 @@ export default async function AdminOverviewPage({
                 </div>
 
                 <p className="max-w-3xl font-sans text-sm leading-relaxed text-[#E5F0D5] sm:text-base">
-                  Live operational metrics and moderation queues for Trademore Estate,
-                  Ubani, Umuahia — strictly scoped to your assigned role permissions.
+                  Live operational metrics, moderation queues, and governance tools
+                  for Trademore Estate, Ubani, Umuahia — strictly scoped to your
+                  assigned role permissions.
                 </p>
 
                 <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FEB835]">
                   <MapPin className="size-3.5 shrink-0" aria-hidden="true" />
-                  <span>Trademore Progressive Youth Association · Abia State</span>
+                  <span>
+                    Trademore Progressive Youth Association · Abia State
+                  </span>
                 </p>
               </div>
 
-              {canAudit && (
-                <div className="shrink-0">
+              <div className="flex flex-wrap gap-2 shrink-0">
+                {canAnnouncements && (
+                  <Link
+                    href="/admin/announcements"
+                    className={buttonStyles({
+                      variant: "orange",
+                      pill: true,
+                      size: "sm",
+                    })}
+                  >
+                    <Megaphone className="size-4" aria-hidden="true" />
+                    <span>New Announcement</span>
+                  </Link>
+                )}
+                {canBroadcasts && (
+                  <Link
+                    href="/admin/notifications"
+                    className={buttonStyles({
+                      variant: "white",
+                      pill: true,
+                      size: "sm",
+                    })}
+                  >
+                    <Bell className="size-4" aria-hidden="true" />
+                    <span>Send Broadcast</span>
+                  </Link>
+                )}
+                {canAudit && (
                   <Link
                     href="/admin/audit-logs"
                     className={buttonStyles({
                       variant: "white",
                       pill: true,
-                      className: "w-full sm:w-auto",
+                      size: "sm",
                     })}
                   >
-                    View Audit Logs
+                    <span>Audit Logs</span>
                   </Link>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
 
           {successMessage && (
-            <ToastBanner variant="success" message={successMessage} dismissible />
+            <ToastBanner
+              variant="success"
+              message={successMessage}
+              dismissible
+            />
           )}
           {errorMessage && (
             <ToastBanner variant="error" message={errorMessage} dismissible />
@@ -299,9 +404,9 @@ export default async function AdminOverviewPage({
       {cards.length > 0 ? (
         <section
           aria-label="Operational summary cards"
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <RevealGroup inView={false} holdDelay={50}>
+          <RevealGroup inView={false} holdDelay={40}>
             {cards.map((item) => {
               const Icon = item.Icon;
               return (
@@ -327,7 +432,7 @@ export default async function AdminOverviewPage({
                         </p>
                       </div>
                       <div
-                        className="flex size-12 shrink-0 items-center justify-center rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:border-[#D64215] group-hover:bg-[#D64215] group-hover:text-white"
+                        className="flex size-11 shrink-0 items-center justify-center rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:border-[#D64215] group-hover:bg-[#D64215] group-hover:text-white"
                         aria-hidden="true"
                       >
                         <Icon className="size-5" />
@@ -356,7 +461,8 @@ export default async function AdminOverviewPage({
                   Recent Audit Activity
                 </CardTitle>
                 <CardDescription>
-                  Latest immutable governance and moderation actions across the portal.
+                  Latest immutable governance and moderation actions across the
+                  portal.
                 </CardDescription>
               </div>
               <Link
@@ -420,9 +526,18 @@ export default async function AdminOverviewPage({
                     key: "summary",
                     header: "Summary",
                     render: (row) => (
-                      <span className="break-words text-sm text-[#1C4425]">
-                        {row.summary}
-                      </span>
+                      <div className="space-y-0.5">
+                        <p className="break-words text-sm text-[#1C4425]">
+                          {row.summary}
+                        </p>
+                        {row.actor_id && (
+                          <p className="text-xs text-muted">
+                            By:{" "}
+                            {actorMap.get(row.actor_id) ||
+                              row.actor_id.slice(0, 8)}
+                          </p>
+                        )}
+                      </div>
                     ),
                   },
                   {

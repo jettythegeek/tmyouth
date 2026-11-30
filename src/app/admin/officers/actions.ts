@@ -81,7 +81,8 @@ export async function createOfficerTermAction(formData: FormData) {
   });
 
   revalidatePath("/admin/officers");
-  revalidatePath("/leadership");
+  revalidatePath("/about");
+  revalidatePath("/");
   redirect(
     buildAdminRedirectUrl("/admin/officers", {
       success: "Officer term created.",
@@ -141,7 +142,8 @@ export async function updateOfficerTermAction(formData: FormData) {
   });
 
   revalidatePath("/admin/officers");
-  revalidatePath("/leadership");
+  revalidatePath("/about");
+  revalidatePath("/");
   redirect(
     buildAdminRedirectUrl("/admin/officers", {
       success: "Officer term updated.",
@@ -177,7 +179,8 @@ export async function togglePublishOfficerTermAction(formData: FormData) {
   });
 
   revalidatePath("/admin/officers");
-  revalidatePath("/leadership");
+  revalidatePath("/about");
+  revalidatePath("/");
   redirect(
     buildAdminRedirectUrl("/admin/officers", {
       success: nextPublished ? "Officer term published." : "Officer term unpublished.",
@@ -218,10 +221,53 @@ export async function markOfficerPastAction(formData: FormData) {
   });
 
   revalidatePath("/admin/officers");
-  revalidatePath("/leadership");
+  revalidatePath("/about");
+  revalidatePath("/");
   redirect(
     buildAdminRedirectUrl("/admin/officers", {
       success: "Officer term marked as past.",
+    }),
+  );
+}
+
+export async function restoreOfficerCurrentAction(formData: FormData) {
+  const ctx = await requireOfficerManager();
+  const id = String(formData.get("id") ?? "").trim();
+
+  if (!id) {
+    redirect(
+      buildAdminRedirectUrl("/admin/officers", { error: "Missing term ID." }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("officer_terms")
+    .update({
+      is_past: false,
+      is_current: true,
+      term_end: null,
+    })
+    .eq("id", id);
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/officers", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "officer_term.restored_current",
+    entityType: "officer_term",
+    entityId: id,
+    summary: "Restored officer term to current executive",
+  });
+
+  revalidatePath("/admin/officers");
+  revalidatePath("/about");
+  revalidatePath("/");
+  redirect(
+    buildAdminRedirectUrl("/admin/officers", {
+      success: "Officer term restored to current.",
     }),
   );
 }

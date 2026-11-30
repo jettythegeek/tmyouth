@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Lock, Mail } from "@/components/icons";
+import { Lock, Mail, Search } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasAnyPermission, requireAnyOfficer } from "@/lib/auth";
 import { ENQUIRY_CATEGORY_LABELS, formatDateTime } from "@/lib/format";
 import type { Database } from "@/types/database";
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -13,6 +14,7 @@ import {
   CardTitle,
   EmptyState,
   FormField,
+  Input,
   Select,
   StatusBadge,
   Textarea,
@@ -61,6 +63,7 @@ export default async function AdminContactsPage({
   }
 
   const activeStatus = getSearchParamValue(sp.status, "open");
+  const q = getSearchParamValue(sp.q).trim();
   const successMessage = getSearchParamValue(sp.success) || undefined;
   const errorMessage = getSearchParamValue(sp.error) || undefined;
 
@@ -75,6 +78,12 @@ export default async function AdminContactsPage({
   }
   if (activeStatus !== "all") {
     query = query.eq("status", activeStatus);
+  }
+  if (q) {
+    const safeQ = q.replaceAll(",", " ");
+    query = query.or(
+      `reference_number.ilike.%${safeQ}%,subject.ilike.%${safeQ}%,sender_name.ilike.%${safeQ}%,sender_contact.ilike.%${safeQ}%`,
+    );
   }
 
   const { data: enquiries, error } = await query;
@@ -130,20 +139,41 @@ export default async function AdminContactsPage({
         />
       )}
 
-      <nav aria-label="Enquiry status filter" className="flex flex-wrap gap-2">
-        {STATUS_TABS.map((tab) => (
-          <Link
-            key={tab.key}
-            href={`/admin/contacts?status=${tab.key}`}
-            className={buttonStyles({
-              variant: activeStatus === tab.key ? "primary" : "outline",
-              size: "sm",
-            })}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <nav aria-label="Enquiry status filter" className="flex flex-wrap gap-2">
+          {STATUS_TABS.map((tab) => (
+            <Link
+              key={tab.key}
+              href={`/admin/contacts?status=${tab.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+              className={buttonStyles({
+                variant: activeStatus === tab.key ? "primary" : "outline",
+                size: "sm",
+              })}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+
+        <form
+          method="GET"
+          action="/admin/contacts"
+          className="flex w-full gap-2 sm:w-auto"
+        >
+          <input type="hidden" name="status" value={activeStatus} />
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder="Search reference, subject, sender..."
+            aria-label="Search enquiries"
+            className="sm:w-64"
+          />
+          <Button type="submit" variant="outline" size="sm">
+            <Search className="size-4" aria-hidden="true" />
+            <span>Search</span>
+          </Button>
+        </form>
+      </div>
 
       {!enquiries || enquiries.length === 0 ? (
         <EmptyState

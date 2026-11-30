@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { hasAnyPermission, requireAnyOfficer, requirePermission } from "@/lib/auth";
 import { recordAuditLog } from "@/lib/audit";
+import { sendPushBroadcast } from "@/lib/push";
 import { slugify } from "@/lib/format";
 import {
   constitutionArticleSchema,
@@ -290,6 +291,12 @@ export async function publishConstitutionVersionAction(formData: FormData) {
   }
 
   const supabase = await createClient();
+  const { data: ver } = await supabase
+    .from("constitution_versions")
+    .select("version_label, title")
+    .eq("id", versionId)
+    .maybeSingle();
+
   const { error } = await supabase.rpc("publish_constitution_version", {
     p_version_id: versionId,
   });
@@ -298,11 +305,142 @@ export async function publishConstitutionVersionAction(formData: FormData) {
     redirect(buildAdminRedirectUrl("/admin/constitution", { error: error.message }));
   }
 
+  await sendPushBroadcast({
+    category: "announcements",
+    audience: "public",
+    payload: {
+      title: `TPYA Constitution Published (${ver?.version_label ?? "Adopted"})`,
+      body: ver?.title
+        ? `${ver.title} is now officially published and available to read.`
+        : "An updated TPYA Constitution version has been officially published.",
+      url: "/constitution",
+      category: "announcements",
+      tag: `tpya-constitution-${versionId}`,
+    },
+  });
+
   revalidatePath("/admin/constitution");
   revalidatePath("/constitution");
   redirect(
     buildAdminRedirectUrl("/admin/constitution", {
       success: "Constitution version published and locked as immutable.",
+    }),
+  );
+}
+
+export async function updateConstitutionDraftAction(formData: FormData) {
+  const ctx = await requireConstitutionEditor();
+  const versionId = String(formData.get("version_id") ?? "").trim();
+  const parsed = constitutionDraftSchema.safeParse({
+    version_label: formData.get("version_label"),
+    title: formData.get("title"),
+    preamble: formData.get("preamble") || "",
+    effective_date: formData.get("effective_date") || "",
+  });
+
+  if (!versionId || !parsed.success) {
+    redirect(
+      buildAdminRedirectUrl("/admin/constitution", {
+        error: parsed.success
+          ? "Version ID is required."
+          : parsed.error.issues[0]?.message ?? "Invalid draft update.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: ver } = await supabase
+    .from("constitution_versions")
+    .select("id, is_immutable")
+    .eq("id", versionId)
+    .maybeSingle();
+
+  if (!ver || ver.is_immutable) {
+    redirect(
+      buildAdminRedirectUrl("/admin/constitution", {
+        error: "Published immutable constitution versions cannot be edited.",
+      }),
+    );
+  }
+
+  const { error } = await supabase
+    .from("constitution_versions")
+    .update({
+      version_label: parsed.data.version_label,
+      title: parsed.data.title,
+      preamble: parsed.data.preamble || null,
+      effective_date: parsed.data.effective_date || null,
+    })
+    .eq("id", versionId);
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/constitution", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "constitution.draft_updated",
+    entityType: "constitution_version",
+    entityId: versionId,
+    summary: `Updated draft constitution ${parsed.data.version_label}`,
+  });
+
+  revalidatePath("/admin/constitution");
+  redirect(
+    buildAdminRedirectUrl("/admin/constitution", {
+      success: "Draft constitution updated.",
+    }),
+  );
+}
+
+export async function deleteConstitutionDraftAction(formData: FormData) {
+  const ctx = await requireConstitutionEditor();
+  const versionId = String(formData.get("version_id") ?? "").trim();
+
+  if (!versionId) {
+    redirect(
+      buildAdminRedirectUrl("/admin/constitution", {
+        error: "Version ID is required.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: ver } = await supabase
+    .from("constitution_versions")
+    .select("id, version_label, is_immutable")
+    .eq("id", versionId)
+    .maybeSingle();
+
+  if (!ver || ver.is_immutable) {
+    redirect(
+      buildAdminRedirectUrl("/admin/constitution", {
+        error: "Published immutable constitution versions cannot be deleted.",
+      }),
+    );
+  }
+
+  const { error } = await supabase
+    .from("constitution_versions")
+    .delete()
+    .eq("id", versionId);
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/constitution", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "constitution.draft_deleted",
+    entityType: "constitution_version",
+    entityId: versionId,
+    summary: `Deleted draft constitution ${ver.version_label}`,
+  });
+
+  revalidatePath("/admin/constitution");
+  redirect(
+    buildAdminRedirectUrl("/admin/constitution", {
+      success: `Draft "${ver.version_label}" deleted.`,
     }),
   );
 }

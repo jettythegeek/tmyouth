@@ -39,12 +39,12 @@ import {
 } from "./actions";
 
 const STATUS_TABS = [
-  { key: "submitted", label: "Submitted" },
+  { key: "all", label: "All Records" },
+  { key: "approved", label: "Auto-Approved / Active" },
+  { key: "submitted", label: "Legacy Submitted" },
   { key: "under_review", label: "Under Review" },
   { key: "clarification_requested", label: "Clarification" },
-  { key: "approved", label: "Approved" },
   { key: "rejected", label: "Rejected" },
-  { key: "all", label: "All" },
 ] as const;
 
 const PAGE_SIZE = 15;
@@ -60,12 +60,12 @@ export default async function AdminApplicationsPage({
     return (
       <AccessDeniedPanel
         requiredPermission="applications.review"
-        description="Reviewing membership applications and viewing applicant residency details is restricted to Membership Admins and authorized executives."
+        description="Viewing member registration snapshots and residency records is restricted to Membership Admins and authorized executives."
       />
     );
   }
 
-  const activeStatus = getSearchParamValue(sp.status, "submitted");
+  const activeStatus = getSearchParamValue(sp.status, "all");
   const currentPage = getPageNumber(sp.page);
   const successMessage = getSearchParamValue(sp.success) || undefined;
   const errorMessage = getSearchParamValue(sp.error) || undefined;
@@ -108,13 +108,30 @@ export default async function AdminApplicationsPage({
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Membership Applications Queue"
-        description="Verify Trademore Estate residency eligibility, request clarifications, or approve applications to issue TPYA membership numbers and QR verification cards."
+        title="Member Registrations Log"
+        description="New members are activated automatically upon registration with an instant TPYA ID and QR card. Use this log to inspect submitted registration snapshots or resolve any legacy pending records."
         breadcrumbs={[
           { label: "Admin", href: "/admin/overview" },
-          { label: "Applications" },
+          { label: "Registrations Log" },
         ]}
-        badges={<Badge variant="neutral">{count ?? 0} matching applications</Badge>}
+        badges={
+          <>
+            <Badge variant="forest" className="bg-[#93D35C]/20 text-white">
+              Auto-Activation Enabled
+            </Badge>
+            <Badge variant="neutral" className="bg-white/10 text-white">
+              {count ?? 0} matching records
+            </Badge>
+          </>
+        }
+        actions={
+          <Link
+            href="/admin/members"
+            className={buttonStyles({ variant: "outline", size: "sm" })}
+          >
+            Open Member Registry
+          </Link>
+        }
         successMessage={successMessage}
         errorMessage={errorMessage || error?.message}
       />
@@ -216,7 +233,14 @@ export default async function AdminApplicationsPage({
                     </div>
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <CardTitle className="break-words">{fullName}</CardTitle>
+                        <CardTitle className="break-words">
+                          <Link
+                            href={`/admin/members/${app.user_id}`}
+                            className="hover:text-forest hover:underline"
+                          >
+                            {fullName}
+                          </Link>
+                        </CardTitle>
                         {username && (
                           <Badge variant="neutral">@{username}</Badge>
                         )}

@@ -83,6 +83,8 @@ export default async function MemberLayout({
     (ctx.profile?.username ? `@${ctx.profile.username}` : "") ||
     "TPYA Member";
 
+  const canSwitchToAdmin = ctx.isOfficer || ctx.permissions.length > 0;
+
   return (
     <PortalShell
       portalKind="member"
@@ -90,6 +92,8 @@ export default async function MemberLayout({
       membershipStatus={ctx.profile?.membership_status ?? "visitor"}
       navItems={navItems}
       bottomTabItems={bottomTabItems}
+      switchPortalHref={canSwitchToAdmin ? "/admin/overview" : undefined}
+      switchPortalLabel={canSwitchToAdmin ? "Executive Admin Portal" : undefined}
     >
       {children}
     </PortalShell>

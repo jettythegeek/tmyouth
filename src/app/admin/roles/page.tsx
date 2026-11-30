@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Check, Lock, ShieldCheck } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
@@ -50,6 +51,7 @@ export default async function AdminRolesPage({
     { data: rolePermissions },
     { data: assignments },
     { data: members },
+    { data: committees },
   ] = await Promise.all([
     supabase.from("roles").select("*").order("name"),
     supabase.from("permissions").select("*").order("module").order("code"),
@@ -63,11 +65,13 @@ export default async function AdminRolesPage({
       .from("member_profiles")
       .select("id, full_name, membership_number, membership_status")
       .order("full_name")
-      .limit(200),
+      .limit(500),
+    supabase.from("committees").select("id, name").order("name"),
   ]);
 
   const roleMap = new Map((roles ?? []).map((r) => [r.id, r]));
   const memberMap = new Map((members ?? []).map((m) => [m.id, m]));
+  const committeeMap = new Map((committees ?? []).map((c) => [c.id, c.name]));
   const rpSet = new Set(
     (rolePermissions ?? []).map((rp) => `${rp.role_id}:${rp.permission_id}`),
   );
@@ -148,6 +152,17 @@ export default async function AdminRolesPage({
               />
             </FormField>
 
+            <FormField id="assign-scope-id" label="Committee (If Committee Scoped)">
+              <Select
+                name="scope_id"
+                placeholder="None (Global)"
+                options={(committees ?? []).map((c) => ({
+                  value: c.id,
+                  label: c.name,
+                }))}
+              />
+            </FormField>
+
             <FormField id="assign-ends" label="Term End (Optional)">
               <Input name="ends_at" type="date" />
             </FormField>
@@ -194,7 +209,12 @@ export default async function AdminRolesPage({
                   return (
                     <div className="min-w-0">
                       <p className="break-all font-semibold text-ink">
-                        {member?.full_name || row.user_id}
+                        <Link
+                          href={`/admin/members/${row.user_id}`}
+                          className="hover:text-forest hover:underline"
+                        >
+                          {member?.full_name || row.user_id}
+                        </Link>
                       </p>
                       <p className="text-xs text-muted">
                         {member?.membership_number ?? row.user_id.slice(0, 8)}
@@ -225,7 +245,9 @@ export default async function AdminRolesPage({
                   <div className="text-xs text-muted">
                     <p className="break-all font-medium text-ink">
                       {row.scope_type}
-                      {row.scope_id ? ` (${row.scope_id})` : ""}
+                      {row.scope_id
+                        ? ` (${committeeMap.get(row.scope_id) ?? row.scope_id})`
+                        : ""}
                     </p>
                     <p>Started {formatDateTime(row.starts_at)}</p>
                     {row.ends_at && <p>Ends {formatDateTime(row.ends_at)}</p>}
@@ -247,6 +269,7 @@ export default async function AdminRolesPage({
                         variant="danger"
                         size="sm"
                         pendingLabel="Revoking..."
+                        confirmMessage={`Revoke "${role?.name ?? "this role"}" from ${memberMap.get(row.user_id)?.full_name ?? "this user"}?`}
                       >
                         Revoke
                       </ActionSubmitButton>

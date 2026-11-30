@@ -114,25 +114,26 @@ export async function submitClarificationResponseAction(
       );
   }
 
-  // Transition member_profiles back to pending_review (permitted by guard trigger)
-  const { error: profileError } = await supabase
-    .from("member_profiles")
-    .update({ membership_status: "pending_review" })
-    .eq("id", ctx.user.id);
+  // Activate membership automatically upon response
+  const { error: activationError } = await supabase.rpc(
+    "complete_automatic_membership",
+  );
 
-  if (profileError) {
+  if (activationError) {
     return {
       status: "error",
-      message: `Application updated, but status sync failed: ${profileError.message}`,
+      message: `Details updated, but automatic activation failed: ${activationError.message}`,
     };
   }
 
   revalidatePath("/member/membership");
   revalidatePath("/member/dashboard");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/applications");
 
   return {
     status: "success",
     message:
-      "Your clarification response has been submitted. Your application is back under review.",
+      "Your details have been updated and your TPYA membership is now active!",
   };
 }

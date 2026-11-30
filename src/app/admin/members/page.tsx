@@ -1,7 +1,8 @@
-import { Download, Search, Users } from "@/components/icons";
+import Link from "next/link";
+import { Download, Eye, Search, Users } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
-import { formatDate } from "@/lib/format";
+import { formatDate, getRealEmail } from "@/lib/format";
 import {
   Badge,
   Button,
@@ -32,7 +33,7 @@ const PAGE_SIZE = 25;
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All Statuses" },
-  { value: "verified", label: "Verified" },
+  { value: "verified", label: "Verified / Active" },
   { value: "pending_review", label: "Pending Review" },
   { value: "clarification_requested", label: "Clarification Requested" },
   { value: "applicant", label: "Applicant" },
@@ -77,9 +78,9 @@ export default async function AdminMembersPage({
     query = query.eq("membership_status", statusFilter);
   }
   if (searchQuery) {
-    const safeQ = searchQuery.replaceAll(",", " ");
+    const safeQ = searchQuery.replaceAll(",", " ").replace(/^@+/, "");
     query = query.or(
-      `full_name.ilike.%${safeQ}%,membership_number.ilike.%${safeQ}%,occupation.ilike.%${safeQ}%`,
+      `full_name.ilike.%${safeQ}%,username.ilike.%${safeQ}%,membership_number.ilike.%${safeQ}%,occupation.ilike.%${safeQ}%`,
     );
   }
 
@@ -92,26 +93,42 @@ export default async function AdminMembersPage({
     canViewPrivate && memberIds.length > 0
       ? await supabase
           .from("member_private_details")
-          .select("user_id, email, phone, street_name, house_number, residency_status")
+          .select(
+            "user_id, email, phone, whatsapp_number, street_name, house_number, estate_zone, residency_status",
+          )
           .in("user_id", memberIds)
       : { data: [] };
 
   const privateMap = new Map((privateRows ?? []).map((p) => [p.user_id, p]));
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
 
+  const exportParams = new URLSearchParams();
+  if (searchQuery) exportParams.set("q", searchQuery);
+  if (statusFilter && statusFilter !== "all") {
+    exportParams.set("status", statusFilter);
+  }
+  const exportHref = exportParams.toString()
+    ? `/api/admin/export/members?${exportParams.toString()}`
+    : "/api/admin/export/members";
+
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Member Registry"
-        description="Search members, review verification status, and manage active/suspended status with mandatory audit reasons."
+        description="Search members, inspect complete profiles, reissue QR ID cards, and manage active/suspended status with mandatory audit reasons."
         breadcrumbs={[
           { label: "Admin", href: "/admin/overview" },
           { label: "Members" },
         ]}
         badges={
           <>
-            <Badge variant="neutral">{count ?? 0} total members</Badge>
-            <Badge variant={canViewPrivate ? "gold" : "neutral"}>
+            <Badge variant="neutral" className="bg-white/10 text-white">
+              {count ?? 0} matching members
+            </Badge>
+            <Badge
+              variant={canViewPrivate ? "gold" : "neutral"}
+              className="bg-white/15 text-white"
+            >
               {canViewPrivate
                 ? "Private residency access enabled"
                 : "Public profile fields only"}
@@ -120,7 +137,7 @@ export default async function AdminMembersPage({
         }
         actions={
           <a
-            href="/api/admin/export/members"
+            href={exportHref}
             className={buttonStyles({
               variant: "outline",
               size: "sm",
@@ -128,7 +145,11 @@ export default async function AdminMembersPage({
             })}
           >
             <Download className="size-4" aria-hidden="true" />
-            <span>Export Members CSV</span>
+            <span>
+              {searchQuery || statusFilter !== "all"
+                ? "Export Filtered CSV"
+                : "Export Members CSV"}
+            </span>
           </a>
         }
         successMessage={successMessage}
@@ -142,11 +163,14 @@ export default async function AdminMembersPage({
             action="/admin/members"
             className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end"
           >
-            <FormField id="member-search" label="Search Name, ID, or Occupation">
+            <FormField
+              id="member-search"
+              label="Search Name, @Username, ID, or Occupation"
+            >
               <Input
                 name="q"
                 defaultValue={searchQuery}
-                placeholder="e.g. TPYA-000001 or Ada"
+                placeholder="e.g. TPYA-000001, @ada, or Ada"
               />
             </FormField>
             <FormField id="member-status-filter" label="Membership Status">
@@ -161,6 +185,14 @@ export default async function AdminMembersPage({
                 <Search className="size-4" aria-hidden="true" />
                 <span>Filter Members</span>
               </Button>
+              {(searchQuery || statusFilter !== "all") && (
+                <Link
+                  href="/admin/members"
+                  className={buttonStyles({ variant: "outline" })}
+                >
+                  Clear
+                </Link>
+              )}
             </div>
           </form>
         </CardContent>
@@ -182,14 +214,31 @@ export default async function AdminMembersPage({
             key: "member",
             header: "Member",
             render: (row) => (
-              <div className="space-y-0.5">
-                <p className="font-semibold text-ink">
-                  {row.full_name || "Unnamed User"}
-                </p>
+              <div className="space-y-1">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Link
+                    href={`/admin/members/${row.id}`}
+                    className="font-semibold text-[#1C4425] hover:text-[#D64215] hover:underline"
+                  >
+                    {row.full_name || "Unnamed User"}
+                  </Link>
+                  {row.username && (
+                    <Badge variant="neutral">@{row.username}</Badge>
+                  )}
+                </div>
                 <p className="text-xs text-muted">
-                  {row.membership_number ?? "No ID issued"} · Joined{" "}
-                  {formatDate(row.created_at)}
+                  <span className="font-mono">
+                    {row.membership_number ?? "No ID issued"}
+                  </span>{" "}
+                  · Joined {formatDate(row.created_at)}
                 </p>
+                <Link
+                  href={`/admin/members/${row.id}`}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#D64215] hover:underline"
+                >
+                  <Eye className="size-3.5" aria-hidden="true" />
+                  <span>Inspect Full Profile</span>
+                </Link>
               </div>
             ),
           },
@@ -202,7 +251,7 @@ export default async function AdminMembersPage({
             key: "profile",
             header: "Occupation & Employment",
             render: (row) => (
-              <div className="text-xs text-muted space-y-0.5">
+              <div className="space-y-0.5 text-xs text-muted">
                 <p className="font-medium text-ink">
                   {row.occupation || "Not specified"}
                 </p>
@@ -220,14 +269,17 @@ export default async function AdminMembersPage({
                   header: "Contact & Address",
                   render: (row: NonNullable<typeof members>[number]) => {
                     const priv = privateMap.get(row.id);
+                    const realEmail = getRealEmail(priv?.email);
                     return (
-                      <div className="min-w-0 text-xs text-muted space-y-0.5">
-                        <p className="break-all">{priv?.email || "—"}</p>
+                      <div className="min-w-0 space-y-0.5 text-xs text-muted">
+                        <p className="break-all">
+                          {realEmail || "No email provided"}
+                        </p>
                         <p>{priv?.phone || "No phone"}</p>
                         <p className="break-words">
                           {priv?.street_name
-                            ? `House ${priv.house_number ?? "?"}, ${priv.street_name}`
-                            : "Address pending"}
+                            ? `House ${priv.house_number ?? "?"}, ${priv.street_name}${priv.estate_zone ? ` (${priv.estate_zone})` : ""}`
+                            : "Address not entered"}
                         </p>
                       </div>
                     );
@@ -239,7 +291,7 @@ export default async function AdminMembersPage({
             ? [
                 {
                   key: "actions",
-                  header: "Status Action",
+                  header: "Quick Status Action",
                   render: (row: NonNullable<typeof members>[number]) => (
                     <form
                       action={updateMemberStatusAction}
@@ -255,7 +307,7 @@ export default async function AdminMembersPage({
                             : "verified"
                         }
                         options={[
-                          { value: "verified", label: "Verified" },
+                          { value: "verified", label: "Verified / Active" },
                           { value: "suspended", label: "Suspended" },
                           { value: "inactive", label: "Inactive" },
                         ]}
@@ -270,6 +322,7 @@ export default async function AdminMembersPage({
                         variant="outline"
                         size="sm"
                         pendingLabel="Saving..."
+                        confirmMessage={`Confirm changing membership status for ${row.full_name || "this member"}?`}
                         className="w-full sm:w-auto"
                       >
                         Update Status
@@ -294,8 +347,8 @@ export default async function AdminMembersPage({
           <CardHeader className="pb-4 sm:pb-6">
             <CardTitle className="text-base">Read-Only Member View</CardTitle>
             <CardDescription>
-              Updating member status (Verified / Suspended / Inactive) requires the{" "}
-              <code>members.manage_status</code> permission.
+              Updating member status (Verified / Suspended / Inactive) requires
+              the <code>members.manage_status</code> permission.
             </CardDescription>
           </CardHeader>
         </Card>

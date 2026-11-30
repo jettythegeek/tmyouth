@@ -84,11 +84,15 @@ export async function replyEnquiryAction(formData: FormData) {
     redirect(buildAdminRedirectUrl("/admin/contacts", { error: error.message }));
   }
 
-  await supabase
+  const { error: statusUpdateErr } = await supabase
     .from("enquiries")
     .update({ status: "in_progress", assigned_to: ctx.user.id })
     .eq("id", enquiry.id)
     .eq("status", "open");
+
+  if (statusUpdateErr) {
+    console.error("Failed to advance enquiry status:", statusUpdateErr.message);
+  }
 
   await recordAuditLog({
     actorId: ctx.user.id,
@@ -110,6 +114,7 @@ export async function replyEnquiryAction(formData: FormData) {
   }
 
   revalidatePath("/admin/contacts");
+  revalidatePath("/member/feedback");
   redirect(
     buildAdminRedirectUrl("/admin/contacts", {
       success: `Reply posted to ${enquiry.reference_number}.`,
@@ -120,6 +125,7 @@ export async function replyEnquiryAction(formData: FormData) {
 export async function updateEnquiryStatusAction(formData: FormData) {
   const enquiryId = String(formData.get("enquiry_id") ?? "").trim();
   const nextStatus = String(formData.get("next_status") ?? "").trim();
+  const rawAssignee = String(formData.get("assigned_to") ?? "").trim();
 
   if (
     !enquiryId ||
@@ -135,7 +141,10 @@ export async function updateEnquiryStatusAction(formData: FormData) {
   const { ctx, supabase, enquiry } = await authorizeEnquiryAccess(enquiryId);
   const { error } = await supabase
     .from("enquiries")
-    .update({ status: nextStatus, assigned_to: ctx.user.id })
+    .update({
+      status: nextStatus,
+      ...(rawAssignee ? { assigned_to: rawAssignee } : {}),
+    })
     .eq("id", enquiry.id);
 
   if (error) {
@@ -151,6 +160,7 @@ export async function updateEnquiryStatusAction(formData: FormData) {
   });
 
   revalidatePath("/admin/contacts");
+  revalidatePath("/member/feedback");
   redirect(
     buildAdminRedirectUrl("/admin/contacts", {
       success: `Enquiry ${enquiry.reference_number} marked ${nextStatus.replaceAll("_", " ")}.`,

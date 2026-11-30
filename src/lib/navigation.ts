@@ -43,37 +43,46 @@ export const MEMBER_BOTTOM_TABS: PortalNavItem[] = [
 ];
 
 export const ADMIN_NAV_ITEMS: AdminNavEntry[] = [
-  { href: "/admin/overview", label: "Overview", iconName: "dashboard" },
-  { href: "/admin/applications", label: "Applications", iconName: "check-square", permission: "applications.review" },
-  { href: "/admin/members", label: "Members", iconName: "users", permission: "members.read" },
-  { href: "/admin/officers", label: "Officers", iconName: "award", anyPermission: ["cms.manage", "roles.manage"] },
-  { href: "/admin/roles", label: "Roles & RBAC", iconName: "shield-check", permission: "roles.manage" },
-  { href: "/admin/content", label: "CMS Pages", iconName: "file", permission: "cms.manage" },
-  { href: "/admin/constitution", label: "Constitution", iconName: "shield", anyPermission: ["constitution.edit", "constitution.approve"] },
-  { href: "/admin/announcements", label: "Announcements", iconName: "megaphone", anyPermission: ["announcements.create", "announcements.publish"] },
-  { href: "/admin/opportunities", label: "Opportunities", iconName: "briefcase", permission: "opportunities.moderate" },
-  { href: "/admin/businesses", label: "Businesses", iconName: "store", permission: "marketplace.moderate" },
-  { href: "/admin/listings", label: "Listings & Reports", iconName: "clipboard", permission: "marketplace.moderate" },
-  { href: "/admin/reviews", label: "Reviews", iconName: "message", permission: "marketplace.moderate" },
-  { href: "/admin/events", label: "Events", iconName: "calendar", permission: "events.manage" },
-  { href: "/admin/attendance", label: "Attendance", iconName: "user", anyPermission: ["events.checkin", "events.manage"] },
-  { href: "/admin/contacts", label: "Enquiries", iconName: "mail", anyPermission: ["enquiries.manage", "enquiries.manage_sensitive"] },
-  { href: "/admin/welfare", label: "Welfare Cases", iconName: "community", permission: "welfare.manage", featureFlag: "welfare_cases" },
-  { href: "/admin/finance", label: "Finance & Ledger", iconName: "wallet", anyPermission: ["finance.manage", "finance.view_reports"], featureFlag: "dues_and_finance" },
-  { href: "/admin/documents", label: "Documents", iconName: "file", anyPermission: ["documents.manage", "documents.approve"], featureFlag: "documents" },
-  { href: "/admin/committees", label: "Committees", iconName: "building", permission: "committees.manage", featureFlag: "committees" },
-  { href: "/admin/projects", label: "Projects", iconName: "projects", permission: "projects.manage", featureFlag: "projects" },
-  { href: "/admin/polls", label: "Polls", iconName: "check-square", permission: "polls.manage", featureFlag: "polls" },
-  { href: "/admin/analytics", label: "Analytics", iconName: "award", anyPermission: ["members.read", "audit.view"] },
-  { href: "/admin/notifications", label: "Broadcasts", iconName: "bell", permission: "notifications.send" },
-  { href: "/admin/audit-logs", label: "Audit Logs", iconName: "shield", permission: "audit.view" },
-  { href: "/admin/settings", label: "Settings", iconName: "settings", permission: "settings.manage" },
+  // Core Operations
+  { href: "/admin/overview", label: "Overview", iconName: "dashboard", section: "Core Operations" },
+  { href: "/admin/members", label: "Members", iconName: "users", permission: "members.read", section: "Core Operations" },
+  { href: "/admin/applications", label: "Registrations Log", iconName: "check-square", permission: "applications.review", section: "Core Operations" },
+  { href: "/admin/officers", label: "Officers", iconName: "award", anyPermission: ["cms.manage", "roles.manage"], section: "Core Operations" },
+  { href: "/admin/roles", label: "Roles & RBAC", iconName: "shield-check", permission: "roles.manage", section: "Core Operations" },
+
+  // Community & Marketplace
+  { href: "/admin/announcements", label: "Announcements", iconName: "megaphone", anyPermission: ["announcements.create", "announcements.publish"], section: "Community & Marketplace" },
+  { href: "/admin/opportunities", label: "Opportunities", iconName: "briefcase", permission: "opportunities.moderate", section: "Community & Marketplace" },
+  { href: "/admin/businesses", label: "Businesses", iconName: "store", permission: "marketplace.moderate", section: "Community & Marketplace" },
+  { href: "/admin/listings", label: "Listings & Chats", iconName: "clipboard", permission: "marketplace.moderate", section: "Community & Marketplace" },
+  { href: "/admin/reviews", label: "Reviews", iconName: "message", permission: "marketplace.moderate", section: "Community & Marketplace" },
+  { href: "/admin/events", label: "Events", iconName: "calendar", permission: "events.manage", section: "Community & Marketplace" },
+  { href: "/admin/attendance", label: "Attendance", iconName: "user", anyPermission: ["events.checkin", "events.manage"], section: "Community & Marketplace" },
+  { href: "/admin/contacts", label: "Enquiries", iconName: "mail", anyPermission: ["enquiries.manage", "enquiries.manage_sensitive"], section: "Community & Marketplace" },
+
+  // Governance & Content
+  { href: "/admin/content", label: "CMS Pages", iconName: "file", permission: "cms.manage", section: "Governance & Content" },
+  { href: "/admin/constitution", label: "Constitution", iconName: "shield", anyPermission: ["constitution.edit", "constitution.approve"], section: "Governance & Content" },
+
+  // Phase 2/3 Modules
+  { href: "/admin/welfare", label: "Welfare Cases", iconName: "community", permission: "welfare.manage", featureFlag: "welfare_cases", section: "Extended Modules" },
+  { href: "/admin/finance", label: "Finance & Ledger", iconName: "wallet", anyPermission: ["finance.manage", "finance.view_reports"], featureFlag: "dues_and_finance", section: "Extended Modules" },
+  { href: "/admin/documents", label: "Documents", iconName: "file", anyPermission: ["documents.manage", "documents.approve"], featureFlag: "documents", section: "Extended Modules" },
+  { href: "/admin/committees", label: "Committees", iconName: "building", permission: "committees.manage", featureFlag: "committees", section: "Extended Modules" },
+  { href: "/admin/projects", label: "Projects", iconName: "projects", permission: "projects.manage", featureFlag: "projects", section: "Extended Modules" },
+  { href: "/admin/polls", label: "Polls", iconName: "check-square", permission: "polls.manage", featureFlag: "polls", section: "Extended Modules" },
+
+  // Insights & System
+  { href: "/admin/analytics", label: "Analytics", iconName: "award", anyPermission: ["members.read", "audit.view"], section: "Insights & System" },
+  { href: "/admin/notifications", label: "Broadcasts & Push", iconName: "bell", permission: "notifications.send", section: "Insights & System" },
+  { href: "/admin/audit-logs", label: "Audit Logs", iconName: "shield", permission: "audit.view", section: "Insights & System" },
+  { href: "/admin/settings", label: "Settings", iconName: "settings", permission: "settings.manage", section: "Insights & System" },
 ];
 
 export const ADMIN_BOTTOM_TABS: PortalNavItem[] = [
   { href: "/admin/overview", label: "Overview", iconName: "dashboard" },
-  { href: "/admin/applications", label: "Apps", iconName: "check-square" },
   { href: "/admin/members", label: "Members", iconName: "users" },
+  { href: "/admin/events", label: "Events", iconName: "calendar" },
   { href: "/admin/contacts", label: "Inbox", iconName: "mail" },
   { href: "/admin/settings", label: "Settings", iconName: "settings" },
 ];

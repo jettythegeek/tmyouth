@@ -1,4 +1,5 @@
-import { FileText } from "@/components/icons";
+import Link from "next/link";
+import { ExternalLink, FileText } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -14,6 +15,7 @@ import {
   Input,
   StatusBadge,
   Textarea,
+  buttonStyles,
 } from "@/components/ui";
 import {
   AccessDeniedPanel,
@@ -23,6 +25,7 @@ import {
 } from "@/components/admin";
 import {
   createCmsPageAction,
+  deleteCmsPageAction,
   transitionCmsPageAction,
   updateCmsPageAction,
 } from "./actions";
@@ -129,12 +132,22 @@ export default async function AdminContentPage({
                       <StatusBadge status={page.status} />
                     </div>
                     <CardDescription className="break-words">
-                      Slug: <code className="break-all">/{page.slug}</code> · Updated{" "}
+                      URL: <code className="break-all">/p/{page.slug}</code> · Updated{" "}
                       {formatDateTime(page.updated_at)}
                     </CardDescription>
                   </div>
 
                   <div className="flex shrink-0 flex-wrap gap-2">
+                    {page.status === "published" && (
+                      <Link
+                        href={`/p/${page.slug}`}
+                        target="_blank"
+                        className={buttonStyles({ variant: "outline", size: "sm" })}
+                      >
+                        <ExternalLink className="size-3.5" aria-hidden="true" />
+                        <span>View Live</span>
+                      </Link>
+                    )}
                     {page.status === "draft" && (
                       <form action={transitionCmsPageAction}>
                         <input type="hidden" name="id" value={page.id} />
@@ -164,6 +177,16 @@ export default async function AdminContentPage({
                         </ActionSubmitButton>
                       </form>
                     )}
+                    <form action={deleteCmsPageAction}>
+                      <input type="hidden" name="id" value={page.id} />
+                      <ActionSubmitButton
+                        variant="danger"
+                        size="sm"
+                        confirmMessage={`Permanently delete CMS page "${page.title}"?`}
+                      >
+                        Delete
+                      </ActionSubmitButton>
+                    </form>
                   </div>
                 </CardHeader>
 

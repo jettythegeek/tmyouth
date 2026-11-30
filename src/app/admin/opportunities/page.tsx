@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, Star } from "@/components/icons";
+import { Briefcase, Search, Star } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
 import {
@@ -10,6 +10,7 @@ import {
 } from "@/lib/format";
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -31,8 +32,10 @@ import {
 } from "@/components/admin";
 import {
   createOfficialOpportunityAction,
+  deleteOpportunityAction,
   moderateOpportunityAction,
   toggleFeatureOpportunityAction,
+  updateOpportunityAction,
 } from "./actions";
 
 const STATUS_TABS = [
@@ -40,6 +43,7 @@ const STATUS_TABS = [
   { key: "published", label: "Published" },
   { key: "rejected", label: "Rejected" },
   { key: "closed", label: "Closed" },
+  { key: "archived", label: "Archived" },
   { key: "all", label: "All" },
 ] as const;
 
@@ -60,6 +64,7 @@ export default async function AdminOpportunitiesPage({
   }
 
   const activeStatus = getSearchParamValue(sp.status, "pending_review");
+  const q = getSearchParamValue(sp.q).trim();
   const successMessage = getSearchParamValue(sp.success) || undefined;
   const errorMessage = getSearchParamValue(sp.error) || undefined;
 
@@ -72,8 +77,32 @@ export default async function AdminOpportunitiesPage({
   if (activeStatus !== "all") {
     query = query.eq("status", activeStatus);
   }
+  if (q) {
+    const safeQ = q.replaceAll(",", " ");
+    query = query.or(
+      `title.ilike.%${safeQ}%,organisation.ilike.%${safeQ}%,location.ilike.%${safeQ}%`,
+    );
+  }
 
   const { data: opportunities, error } = await query;
+
+  const submitterIds = Array.from(
+    new Set(
+      (opportunities ?? [])
+        .map((o) => o.submitted_by)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const { data: submitters } =
+    submitterIds.length > 0
+      ? await supabase
+          .from("member_profiles")
+          .select("id, full_name")
+          .in("id", submitterIds)
+      : { data: [] };
+  const submitterMap = new Map(
+    (submitters ?? []).map((p) => [p.id, p.full_name]),
+  );
 
   return (
     <div className="space-y-6">
@@ -151,11 +180,14 @@ export default async function AdminOpportunitiesPage({
                 placeholder="e.g. TPYA Careers Desk"
               />
             </FormField>
-            <FormField
-              id="opp-elig"
-              label="Eligibility"
-              className="sm:col-span-2"
-            >
+            <FormField id="opp-source-url" label="Source URL (Optional)">
+              <Input
+                name="source_url"
+                type="url"
+                placeholder="https://example.org/announcement"
+              />
+            </FormField>
+            <FormField id="opp-elig" label="Eligibility">
               <Input
                 name="eligibility"
                 placeholder="Age, residency, or academic criteria..."
@@ -196,23 +228,44 @@ export default async function AdminOpportunitiesPage({
         </CardContent>
       </Card>
 
-      <nav
-        aria-label="Opportunity status filter"
-        className="flex-wrap-balance flex gap-2"
-      >
-        {STATUS_TABS.map((tab) => (
-          <Link
-            key={tab.key}
-            href={`/admin/opportunities?status=${tab.key}`}
-            className={buttonStyles({
-              variant: activeStatus === tab.key ? "primary" : "outline",
-              size: "sm",
-            })}
-          >
-            {tab.label}
-          </Link>
-        ))}
-      </nav>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <nav
+          aria-label="Opportunity status filter"
+          className="flex-wrap-balance flex gap-2"
+        >
+          {STATUS_TABS.map((tab) => (
+            <Link
+              key={tab.key}
+              href={`/admin/opportunities?status=${tab.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+              className={buttonStyles({
+                variant: activeStatus === tab.key ? "primary" : "outline",
+                size: "sm",
+              })}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+
+        <form
+          method="GET"
+          action="/admin/opportunities"
+          className="flex w-full gap-2 sm:w-auto"
+        >
+          <input type="hidden" name="status" value={activeStatus} />
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder="Search title or organisation..."
+            aria-label="Search opportunities"
+            className="sm:w-56"
+          />
+          <Button type="submit" variant="outline" size="sm">
+            <Search className="size-4" aria-hidden="true" />
+            <span>Search</span>
+          </Button>
+        </form>
+      </div>
 
       {!opportunities || opportunities.length === 0 ? (
         <EmptyState
@@ -280,6 +333,27 @@ export default async function AdminOpportunitiesPage({
                         </ActionSubmitButton>
                       </form>
                     )}
+
+                    {opp.status !== "archived" && (
+                      <form action={moderateOpportunityAction}>
+                        <input type="hidden" name="id" value={opp.id} />
+                        <input type="hidden" name="next_status" value="archived" />
+                        <ActionSubmitButton variant="outline" size="sm">
+                          Archive
+                        </ActionSubmitButton>
+                      </form>
+                    )}
+
+                    <form action={deleteOpportunityAction}>
+                      <input type="hidden" name="id" value={opp.id} />
+                      <ActionSubmitButton
+                        variant="danger"
+                        size="sm"
+                        confirmMessage={`Permanently delete opportunity "${opp.title}"?`}
+                      >
+                        Delete
+                      </ActionSubmitButton>
+                    </form>
                   </div>
                 </CardHeader>
 
@@ -288,9 +362,107 @@ export default async function AdminOpportunitiesPage({
                     {opp.description}
                   </p>
                   <p className="text-xs text-muted">
-                    Source: {opp.source_name || "Unspecified"} · Submitted{" "}
+                    Source: {opp.source_name || "Unspecified"}
+                    {opp.submitted_by
+                      ? ` · Submitted by ${submitterMap.get(opp.submitted_by) || "Member"}`
+                      : ""}
+                    {" · "}
                     {formatDateTime(opp.created_at)}
                   </p>
+
+                  <details className="rounded-xl border border-border bg-canvas p-3">
+                    <summary className="cursor-pointer text-sm font-semibold text-[#1C4425]">
+                      Edit Opportunity Details
+                    </summary>
+                    <form
+                      action={updateOpportunityAction}
+                      className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                    >
+                      <input type="hidden" name="id" value={opp.id} />
+                      <FormField id={`edit-opp-title-${opp.id}`} label="Title" required>
+                        <Input name="title" defaultValue={opp.title} required />
+                      </FormField>
+                      <FormField id={`edit-opp-org-${opp.id}`} label="Organisation" required>
+                        <Input name="organisation" defaultValue={opp.organisation} required />
+                      </FormField>
+                      <FormField id={`edit-opp-cat-${opp.id}`} label="Category">
+                        <Select
+                          name="category"
+                          defaultValue={opp.category}
+                          options={Object.entries(OPPORTUNITY_CATEGORY_LABELS).map(
+                            ([value, label]) => ({ value, label }),
+                          )}
+                        />
+                      </FormField>
+                      <FormField id={`edit-opp-mode-${opp.id}`} label="Work Mode">
+                        <Select
+                          name="work_mode"
+                          defaultValue={opp.work_mode}
+                          options={[
+                            { value: "onsite", label: "Onsite" },
+                            { value: "remote", label: "Remote" },
+                            { value: "hybrid", label: "Hybrid" },
+                          ]}
+                        />
+                      </FormField>
+                      <FormField id={`edit-opp-loc-${opp.id}`} label="Location">
+                        <Input name="location" defaultValue={opp.location ?? ""} />
+                      </FormField>
+                      <FormField id={`edit-opp-dl-${opp.id}`} label="Deadline">
+                        <Input
+                          name="deadline"
+                          type="date"
+                          defaultValue={opp.deadline ? opp.deadline.slice(0, 10) : ""}
+                        />
+                      </FormField>
+                      <FormField id={`edit-opp-url-${opp.id}`} label="Application URL">
+                        <Input
+                          name="application_url"
+                          type="url"
+                          defaultValue={opp.application_url ?? ""}
+                        />
+                      </FormField>
+                      <FormField id={`edit-opp-src-${opp.id}`} label="Source Name" required>
+                        <Input
+                          name="source_name"
+                          defaultValue={opp.source_name ?? "TPYA"}
+                          required
+                        />
+                      </FormField>
+                      <FormField id={`edit-opp-srcurl-${opp.id}`} label="Source URL">
+                        <Input
+                          name="source_url"
+                          type="url"
+                          defaultValue={opp.source_url ?? ""}
+                        />
+                      </FormField>
+                      <FormField id={`edit-opp-elig-${opp.id}`} label="Eligibility">
+                        <Input name="eligibility" defaultValue={opp.eligibility ?? ""} />
+                      </FormField>
+                      <FormField
+                        id={`edit-opp-desc-${opp.id}`}
+                        label="Description"
+                        required
+                        className="sm:col-span-2"
+                      >
+                        <Textarea
+                          name="description"
+                          rows={3}
+                          defaultValue={opp.description}
+                          required
+                        />
+                      </FormField>
+                      <div className="sm:col-span-2">
+                        <ActionSubmitButton
+                          variant="secondary"
+                          size="sm"
+                          pendingLabel="Saving..."
+                        >
+                          Save Opportunity Changes
+                        </ActionSubmitButton>
+                      </div>
+                    </form>
+                  </details>
 
                   {opp.rejection_reason && (
                     <div className="rounded-xl border border-[#f5b8b8] bg-[#fef2f2] p-3 text-sm text-[#991b1b]">

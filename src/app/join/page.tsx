@@ -25,7 +25,10 @@ import {
 } from "@/lib/format";
 import { getPublicShellData } from "@/lib/public-shell-props";
 import { createClient } from "@/lib/supabase/server";
-import type { ApplicationPayload } from "./actions";
+import {
+  activatePendingMembershipAction,
+  type ApplicationPayload,
+} from "./actions";
 
 export const metadata: Metadata = {
   title: "Join TPYA",
@@ -223,43 +226,47 @@ export default async function JoinPage() {
             </Card>
           )}
 
-          {/* Pending Review / Submitted */}
+          {/* Pending Review / Legacy Submitted — One-click instant activation */}
           {(status === "pending_review" ||
             latestApp?.status === "submitted" ||
             latestApp?.status === "under_review") &&
             status !== "verified" &&
             status !== "clarification_requested" && (
-              <Card className="rounded-3xl border-[#e6cb88] bg-[#fbf3df]/80">
+              <Card className="rounded-3xl border-[#b7dfc2] bg-[#e8f5ec]/80">
                 <CardContent className="space-y-5 p-6 sm:p-8">
                   <div className="flex items-start gap-3">
                     <Clock
-                      className="mt-0.5 size-6 shrink-0 text-[#7c4a03]"
+                      className="mt-0.5 size-6 shrink-0 text-[#14532d]"
                       aria-hidden="true"
                     />
                     <div className="min-w-0 space-y-1.5">
-                      <h2 className="font-display text-xl font-bold tracking-tight text-[#6d4e0e] sm:text-2xl">
-                        Your application is under review
+                      <h2 className="font-display text-xl font-bold tracking-tight text-[#14532d] sm:text-2xl">
+                        Your membership is ready for instant activation
                       </h2>
-                      <p className="text-sm leading-relaxed text-[#6d4e0e]/90 sm:text-base">
+                      <p className="text-sm leading-relaxed text-[#14532d]/90 sm:text-base">
                         {latestApp?.submitted_at
-                          ? `Submitted on ${formatDate(latestApp.submitted_at)}. `
+                          ? `Registered on ${formatDate(latestApp.submitted_at)}. `
                           : ""}
-                        The TPYA Membership Committee will verify your residency
-                        details and notify you in your Member Portal.
+                        TPYA membership is now activated automatically without manual
+                        approval. Click below to issue your official TPYA membership
+                        number and QR Digital ID Card immediately.
                       </p>
                     </div>
                   </div>
 
                   <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <Link
-                      href="/member/membership"
-                      className={buttonStyles({
-                        variant: "orange",
-                        pill: true,
-                      })}
-                    >
-                      <span>Check Membership Status</span>
-                    </Link>
+                    <form action={activatePendingMembershipAction}>
+                      <button
+                        type="submit"
+                        className={buttonStyles({
+                          variant: "orange",
+                          pill: true,
+                        })}
+                      >
+                        <ShieldCheck className="size-4" aria-hidden="true" />
+                        <span>Activate Membership &amp; Digital Card</span>
+                      </button>
+                    </form>
                     <Link
                       href="/member/dashboard"
                       className={buttonStyles({

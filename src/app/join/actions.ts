@@ -83,6 +83,7 @@ export interface RegistrationPayload extends ApplicationPayload {
 export interface ApplicationActionResult {
   success: boolean;
   userId?: string;
+  membershipNumber?: string;
   message?: string;
   error?: string;
   fieldErrors?: Record<string, string>;
@@ -335,7 +336,7 @@ export async function registerAndSubmitApplicationAction(
       academic_level: data.academic_level,
       state_of_origin: data.state_of_origin?.trim() || null,
       social_link: cleanSocial,
-      membership_status: "pending_review",
+      membership_status: "applicant",
       occupation: data.occupation.trim(),
       employment_status: data.employment_status || null,
       industry: data.industry?.trim() || null,
@@ -435,26 +436,39 @@ export async function registerAndSubmitApplicationAction(
   if (appError) {
     return {
       success: false,
-      error: "Account saved, but finalizing your membership submission failed.",
+      error: "Account saved, but finalizing your membership registration failed.",
     };
   }
 
-  await supabase.from("notifications").insert({
-    user_id: userId,
-    title: "Membership Application Submitted",
-    body: "Welcome to TPYA! Your Trademore Estate membership application is now pending review by the Membership Committee.",
-    category: "membership",
-    link_url: "/member/membership",
-  });
+  const { data: activationData, error: activationError } = await supabase.rpc(
+    "complete_automatic_membership",
+  );
+
+  if (activationError) {
+    return {
+      success: false,
+      error:
+        activationError.message ||
+        "Account saved, but activating your digital membership card failed. Please open Membership & Card to activate.",
+    };
+  }
+
+  const activated = (activationData ?? {}) as { membership_number?: string };
 
   revalidatePath("/join");
   revalidatePath("/member/dashboard");
   revalidatePath("/member/membership");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/overview");
 
   return {
     success: true,
     userId,
-    message: "Account created and membership application submitted!",
+    membershipNumber: activated.membership_number,
+    message: activated.membership_number
+      ? `Welcome to TPYA! Your membership (${activated.membership_number}) is now active.`
+      : "Welcome to TPYA! Your membership is now active.",
   };
 }
 
@@ -645,12 +659,14 @@ export async function submitMembershipApplicationAction(
 
   const currentStatus = ctx.profile?.membership_status ?? "visitor";
   if (
-    !["visitor", "applicant", "clarification_requested"].includes(currentStatus)
+    !["visitor", "applicant", "pending_review", "clarification_requested"].includes(
+      currentStatus,
+    )
   ) {
     return {
       success: false,
       error:
-        "An active or submitted membership record already exists for your account.",
+        "An active membership record already exists for your account.",
     };
   }
 
@@ -699,7 +715,7 @@ export async function submitMembershipApplicationAction(
       academic_level: data.academic_level || null,
       state_of_origin: data.state_of_origin || null,
       social_link: normalizeSocialUrl(data.social_link ?? ""),
-      membership_status: "pending_review",
+      membership_status: currentStatus === "visitor" ? "applicant" : currentStatus,
       occupation: data.occupation || null,
       employment_status: data.employment_status || null,
       industry: data.industry || null,
@@ -823,20 +839,58 @@ export async function submitMembershipApplicationAction(
     }
   }
 
-  await supabase.from("notifications").insert({
-    user_id: ctx.user.id,
-    title: "Membership Application Submitted",
-    body: "Your TPYA membership application has been received and is pending review by the Membership Committee.",
-    category: "membership",
-    link_url: "/member/membership",
-  });
+  const { data: activationData, error: activationError } = await supabase.rpc(
+    "complete_automatic_membership",
+  );
+
+  if (activationError) {
+    return {
+      success: false,
+      error:
+        activationError.message ||
+        "Profile saved, but automatic membership activation failed. Please try again.",
+    };
+  }
+
+  const activated = (activationData ?? {}) as { membership_number?: string };
 
   revalidatePath("/join");
   revalidatePath("/member/dashboard");
   revalidatePath("/member/membership");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/overview");
 
   return {
     success: true,
-    message: "Application submitted for membership review!",
+    userId: ctx.user.id,
+    membershipNumber: activated.membership_number,
+    message: activated.membership_number
+      ? `Membership activated! Your TPYA ID is ${activated.membership_number}.`
+      : "Membership activated! Your Digital ID Card is ready.",
   };
+}
+
+export async function activatePendingMembershipAction() {
+  const ctx = await getCurrentMemberContext();
+  if (!ctx) {
+    redirect("/login?next=/member/membership");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("complete_automatic_membership");
+
+  revalidatePath("/join");
+  revalidatePath("/member/dashboard");
+  revalidatePath("/member/membership");
+  revalidatePath("/admin/members");
+  revalidatePath("/admin/applications");
+  revalidatePath("/admin/overview");
+
+  if (error) {
+    redirect(
+      `/member/membership?error=${encodeURIComponent(error.message)}`,
+    );
+  }
+  redirect("/member/membership");
 }

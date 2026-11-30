@@ -8,6 +8,7 @@ import {
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { formatDateTime } from "@/lib/format";
+import { activatePendingMembershipAction } from "@/app/join/actions";
 import { DigitalCard } from "@/components/membership/DigitalCard";
 import { ClarificationResponseForm } from "@/components/member/ClarificationResponseForm";
 import {
@@ -119,8 +120,8 @@ export default async function MemberMembershipPage() {
             </div>
 
             <p className="max-w-2xl font-sans text-sm leading-relaxed text-[#E5F0D5] sm:text-base">
-              Track your TPYA verification status, respond to reviewer requests, and
-              access your QR-verifiable Digital ID Card.
+              View your active TPYA membership record, status timeline, and
+              QR-verifiable Digital ID Card.
             </p>
           </div>
         </div>
@@ -204,15 +205,30 @@ export default async function MemberMembershipPage() {
             (membershipStatus === "visitor" || membershipStatus === "applicant") && (
               <div className="flex flex-col gap-3 rounded-2xl border border-[#F2C7B8] bg-[#FFF4EE] p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="font-sans text-sm font-medium text-[#1C4425]">
-                  Submit your residency &amp; youth profile application to receive your
-                  verified TPYA membership number.
+                  Complete your Trademore Estate youth profile to instantly activate
+                  your TPYA membership number and Digital ID Card.
                 </p>
                 <Link href="/join" className={`${ORANGE_CTA_CLASSES} shrink-0`}>
-                  <span>Start Application</span>
+                  <span>Complete Registration</span>
                   <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
                 </Link>
               </div>
             )}
+
+          {membershipStatus === "pending_review" && (
+            <div className="flex flex-col gap-3 rounded-2xl border border-[#b7dfc2] bg-[#e8f5ec] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="font-sans text-sm font-medium text-[#14532d]">
+                Membership activation is now automatic — click to activate your TPYA
+                membership number and QR Digital ID Card immediately.
+              </p>
+              <form action={activatePendingMembershipAction} className="shrink-0">
+                <button type="submit" className={ORANGE_CTA_CLASSES}>
+                  <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                  <span>Activate Membership Now</span>
+                </button>
+              </form>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -265,8 +281,8 @@ export default async function MemberMembershipPage() {
           <CardHeader>
             <CardTitle className="text-[#1C4425]">Digital Membership Card</CardTitle>
             <CardDescription>
-              Your QR-verifiable Digital ID Card is issued automatically once your
-              membership application is verified.
+              Your QR-verifiable Digital ID Card is issued automatically upon
+              completing your membership registration.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -274,13 +290,13 @@ export default async function MemberMembershipPage() {
               icon={<Clock className="size-6" />}
               title={
                 membershipStatus === "pending_review"
-                  ? "Application Under Review"
+                  ? "Ready to Activate"
                   : "Card Not Yet Issued"
               }
               description={
                 membershipStatus === "pending_review"
-                  ? "Your membership application is awaiting review by TPYA officers. Once approved, your card will appear here."
-                  : "Complete verification to receive your official TPYA membership number and QR pass."
+                  ? "Use the Activate Membership Now button above to generate your official TPYA membership number and QR Digital Card right away."
+                  : "Complete your registration profile to immediately receive your official TPYA membership number and QR pass."
               }
             />
           </CardContent>

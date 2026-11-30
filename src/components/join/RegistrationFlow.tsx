@@ -119,6 +119,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
   const [completedState, setCompletedState] = React.useState<{
     fullName: string;
     username: string;
+    membershipNumber?: string;
     avatarWarning?: string;
   } | null>(null);
 
@@ -407,6 +408,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
       setCompletedState({
         fullName: form.full_name.trim(),
         username: normalizeUsername(form.username),
+        membershipNumber: result.membershipNumber,
         avatarWarning,
       });
       router.refresh();
@@ -428,7 +430,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
             </div>
             <div className="min-w-0 space-y-1">
               <StickerBadge variant="lime" tilt="left">
-                Application Submitted
+                Membership Active
               </StickerBadge>
               <h1 className="font-display pt-1 text-2xl font-extrabold tracking-tight text-[#1C4425]">
                 Welcome to TPYA, {completedState.fullName}!
@@ -438,15 +440,23 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
                 <strong className="font-semibold text-[#1C4425]">
                   @{completedState.username}
                 </strong>{" "}
-                · Status: <strong className="text-[#1C4425]">Pending Review</strong>
+                · Status: <strong className="text-[#14532d]">Active Member</strong>
+                {completedState.membershipNumber ? (
+                  <>
+                    {" "}· ID:{" "}
+                    <strong className="font-mono text-[#1C4425]">
+                      {completedState.membershipNumber}
+                    </strong>
+                  </>
+                ) : null}
               </p>
             </div>
           </div>
 
           <p className="text-sm leading-relaxed text-[#385147] sm:text-base">
-            Your Trademore Estate youth membership profile has been submitted to
-            the TPYA Membership Committee. Once verified, your digital ID card
-            and QR pass will activate automatically.
+            Your Trademore Estate youth membership is now active immediately — no
+            waiting or manual approval needed. Your official TPYA membership number
+            and QR-verifiable Digital ID Card are ready in your Member Portal.
           </p>
 
           {completedState.avatarWarning && (
@@ -465,7 +475,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
                 size: "lg",
               })}
             >
-              <span>View Membership Status</span>
+              <span>Open Digital Membership Card</span>
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
             <Link
@@ -670,7 +680,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
                 className="w-full sm:w-auto"
               >
                 <Send className="size-4 shrink-0" aria-hidden="true" />
-                <span>Create Account &amp; Submit</span>
+                <span>Complete Registration &amp; Join</span>
               </Button>
             )}
           </div>

@@ -87,6 +87,9 @@ export function JoinWizard({
   const [savingDraft, setSavingDraft] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [submittedDone, setSubmittedDone] = React.useState(false);
+  const [issuedMemberNo, setIssuedMemberNo] = React.useState<string | null>(
+    null,
+  );
 
   const stepHeadingRef = React.useRef<HTMLHeadingElement>(null);
 
@@ -263,6 +266,7 @@ export function JoinWizard({
     try {
       const result = await submitMembershipApplicationAction(buildPayload());
       if (result.success) {
+        setIssuedMemberNo(result.membershipNumber ?? null);
         setSubmittedDone(true);
         router.refresh();
       } else {
@@ -273,7 +277,7 @@ export function JoinWizard({
           variant: "error",
           message:
             result.error ??
-            "Could not submit your application. Please review your details.",
+            "Could not complete your registration. Please review your details.",
         });
       }
     } finally {
@@ -292,13 +296,18 @@ export function JoinWizard({
             />
             <div className="space-y-1.5">
               <h2 className="font-display text-2xl font-bold text-[#14532d]">
-                Membership application submitted
+                Membership activated!
               </h2>
               <p className="text-sm leading-relaxed text-[#14532d]/90 sm:text-base">
-                Thank you, <strong>{form.full_name}</strong>. Your application
-                is now <strong>Pending Review</strong> by the TPYA Membership
-                Committee. Once verified, your digital membership number and QR
-                ID card will be issued automatically.
+                Welcome, <strong>{form.full_name}</strong>! Your TPYA membership
+                is now <strong>Active &amp; Verified</strong>
+                {issuedMemberNo ? (
+                  <>
+                    {" "}with membership ID{" "}
+                    <strong className="font-mono">{issuedMemberNo}</strong>
+                  </>
+                ) : null}
+                . Your QR-verifiable Digital Membership Card is ready immediately.
               </p>
             </div>
           </div>
@@ -308,7 +317,7 @@ export function JoinWizard({
               href="/member/membership"
               className={buttonStyles({ variant: "orange", pill: true })}
             >
-              <span>View Membership Status</span>
+              <span>Open Digital Membership Card</span>
             </Link>
             <Link
               href="/member/dashboard"
@@ -490,7 +499,7 @@ export function JoinWizard({
                     className="w-full sm:w-auto"
                   >
                     <Send className="size-4 shrink-0" aria-hidden="true" />
-                    <span>Submit Application</span>
+                    <span>Complete &amp; Activate Membership</span>
                   </Button>
                 )}
               </div>

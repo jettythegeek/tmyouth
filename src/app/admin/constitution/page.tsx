@@ -28,7 +28,9 @@ import {
   archiveConstitutionVersionAction,
   createConstitutionDraftAction,
   deleteConstitutionArticleAction,
+  deleteConstitutionDraftAction,
   publishConstitutionVersionAction,
+  updateConstitutionDraftAction,
 } from "./actions";
 
 export default async function AdminConstitutionPage({
@@ -195,34 +197,113 @@ export default async function AdminConstitutionPage({
                     </CardDescription>
                   </div>
 
-                  {canApprove && (
-                    <div className="flex shrink-0 flex-wrap gap-2">
-                      {!ver.is_immutable && ver.status !== "published" && (
-                        <form action={publishConstitutionVersionAction} className="w-full sm:w-auto">
-                          <input type="hidden" name="version_id" value={ver.id} />
-                          <ActionSubmitButton
-                            variant="primary"
-                            size="sm"
-                            pendingLabel="Publishing..."
-                            className="w-full sm:w-auto"
-                          >
-                            Publish Immutable Version
-                          </ActionSubmitButton>
-                        </form>
-                      )}
-                      {ver.status === "published" && (
-                        <form action={archiveConstitutionVersionAction} className="w-full sm:w-auto">
-                          <input type="hidden" name="version_id" value={ver.id} />
-                          <ActionSubmitButton variant="outline" size="sm" className="w-full sm:w-auto">
-                            Archive Version
-                          </ActionSubmitButton>
-                        </form>
-                      )}
-                    </div>
-                  )}
+                  <div className="flex shrink-0 flex-wrap gap-2">
+                    {canApprove && !ver.is_immutable && ver.status !== "published" && (
+                      <form action={publishConstitutionVersionAction} className="w-full sm:w-auto">
+                        <input type="hidden" name="version_id" value={ver.id} />
+                        <ActionSubmitButton
+                          variant="primary"
+                          size="sm"
+                          pendingLabel="Publishing..."
+                          confirmMessage={`Publish "${ver.version_label}" as the official immutable TPYA Constitution? Published versions cannot be edited later.`}
+                          className="w-full sm:w-auto"
+                        >
+                          Publish Immutable Version
+                        </ActionSubmitButton>
+                      </form>
+                    )}
+                    {!ver.is_immutable && (
+                      <form action={deleteConstitutionDraftAction} className="w-full sm:w-auto">
+                        <input type="hidden" name="version_id" value={ver.id} />
+                        <ActionSubmitButton
+                          variant="danger"
+                          size="sm"
+                          confirmMessage={`Delete draft constitution "${ver.version_label}" and all its draft articles?`}
+                          className="w-full sm:w-auto"
+                        >
+                          Delete Draft
+                        </ActionSubmitButton>
+                      </form>
+                    )}
+                    {canApprove && ver.status === "published" && (
+                      <form action={archiveConstitutionVersionAction} className="w-full sm:w-auto">
+                        <input type="hidden" name="version_id" value={ver.id} />
+                        <ActionSubmitButton
+                          variant="outline"
+                          size="sm"
+                          confirmMessage={`Archive published constitution "${ver.version_label}"?`}
+                          className="w-full sm:w-auto"
+                        >
+                          Archive Version
+                        </ActionSubmitButton>
+                      </form>
+                    )}
+                  </div>
                 </CardHeader>
 
                 <CardContent className="space-y-6">
+                  {!ver.is_immutable && (
+                    <details className="rounded-xl border border-border bg-canvas p-3">
+                      <summary className="cursor-pointer text-sm font-semibold text-[#1C4425]">
+                        Edit Draft Metadata &amp; Preamble
+                      </summary>
+                      <form
+                        action={updateConstitutionDraftAction}
+                        className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                      >
+                        <input type="hidden" name="version_id" value={ver.id} />
+                        <FormField
+                          id={`edit-ver-label-${ver.id}`}
+                          label="Version Label"
+                          required
+                        >
+                          <Input
+                            name="version_label"
+                            defaultValue={ver.version_label}
+                            required
+                          />
+                        </FormField>
+                        <FormField
+                          id={`edit-ver-date-${ver.id}`}
+                          label="Effective Date"
+                        >
+                          <Input
+                            name="effective_date"
+                            type="date"
+                            defaultValue={ver.effective_date ?? ""}
+                          />
+                        </FormField>
+                        <FormField
+                          id={`edit-ver-title-${ver.id}`}
+                          label="Constitution Title"
+                          required
+                          className="sm:col-span-2"
+                        >
+                          <Input name="title" defaultValue={ver.title} required />
+                        </FormField>
+                        <FormField
+                          id={`edit-ver-preamble-${ver.id}`}
+                          label="Preamble"
+                          className="sm:col-span-2"
+                        >
+                          <Textarea
+                            name="preamble"
+                            rows={3}
+                            defaultValue={ver.preamble ?? ""}
+                          />
+                        </FormField>
+                        <div className="sm:col-span-2">
+                          <ActionSubmitButton
+                            variant="secondary"
+                            size="sm"
+                            pendingLabel="Saving..."
+                          >
+                            Save Draft Metadata
+                          </ActionSubmitButton>
+                        </div>
+                      </form>
+                    </details>
+                  )}
                   {/* Structured HTML Preview */}
                   <section
                     aria-label={`Preview of ${ver.version_label}`}

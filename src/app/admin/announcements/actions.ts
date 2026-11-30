@@ -103,9 +103,78 @@ export async function createAnnouncementAction(formData: FormData) {
 
   revalidatePath("/admin/announcements");
   revalidatePath("/announcements");
+  revalidatePath("/member/announcements");
+  revalidatePath("/member/dashboard");
   redirect(
     buildAdminRedirectUrl("/admin/announcements", {
       success: `Announcement saved as ${status.replaceAll("_", " ")}.`,
+    }),
+  );
+}
+
+export async function updateAnnouncementAction(formData: FormData) {
+  const ctx = await requireAnyOfficer();
+  if (
+    !hasAnyPermission(ctx.permissions, [
+      "announcements.create",
+      "announcements.publish",
+    ])
+  ) {
+    throw new Error("Forbidden: missing announcement permissions");
+  }
+
+  const id = String(formData.get("id") ?? "").trim();
+  const parsed = announcementSchema.safeParse({
+    title: formData.get("title"),
+    excerpt: formData.get("excerpt") || "",
+    body: formData.get("body"),
+    audience: formData.get("audience") || "public",
+    priority: formData.get("priority") || "normal",
+  });
+
+  if (!id || !parsed.success) {
+    redirect(
+      buildAdminRedirectUrl("/admin/announcements", {
+        error: parsed.success
+          ? "Missing announcement ID."
+          : parsed.error.issues[0]?.message ?? "Invalid announcement update.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("announcements")
+    .update({
+      title: parsed.data.title,
+      excerpt: parsed.data.excerpt || null,
+      body: parsed.data.body,
+      audience: parsed.data.audience,
+      priority: parsed.data.priority,
+    })
+    .eq("id", id);
+
+  if (error) {
+    redirect(
+      buildAdminRedirectUrl("/admin/announcements", { error: error.message }),
+    );
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "announcement.updated",
+    entityType: "announcement",
+    entityId: id,
+    summary: `Updated announcement "${parsed.data.title}"`,
+  });
+
+  revalidatePath("/admin/announcements");
+  revalidatePath("/announcements");
+  revalidatePath("/member/announcements");
+  revalidatePath("/member/dashboard");
+  redirect(
+    buildAdminRedirectUrl("/admin/announcements", {
+      success: "Announcement updated.",
     }),
   );
 }
@@ -200,6 +269,8 @@ export async function transitionAnnouncementAction(formData: FormData) {
 
   revalidatePath("/admin/announcements");
   revalidatePath("/announcements");
+  revalidatePath("/member/announcements");
+  revalidatePath("/member/dashboard");
   redirect(
     buildAdminRedirectUrl("/admin/announcements", {
       success: `Announcement marked ${nextStatus.replaceAll("_", " ")}.`,
@@ -235,6 +306,8 @@ export async function deleteAnnouncementAction(formData: FormData) {
 
   revalidatePath("/admin/announcements");
   revalidatePath("/announcements");
+  revalidatePath("/member/announcements");
+  revalidatePath("/member/dashboard");
   redirect(
     buildAdminRedirectUrl("/admin/announcements", {
       success: "Announcement deleted.",

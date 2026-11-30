@@ -22,7 +22,7 @@ import {
   AdminPageHeader,
   getSearchParamValue,
 } from "@/components/admin";
-import { moderateReviewAction } from "./actions";
+import { deleteReviewAction, moderateReviewAction } from "./actions";
 
 const STATUS_TABS = [
   { key: "pending_review", label: "Pending Review" },
@@ -63,10 +63,28 @@ export default async function AdminReviewsPage({
 
   const [{ data: reviews, error }, { data: businesses }] = await Promise.all([
     query,
-    supabase.from("businesses").select("id, name"),
+    supabase.from("businesses").select("id, name, slug"),
   ]);
 
-  const bizMap = new Map((businesses ?? []).map((b) => [b.id, b.name]));
+  const reviewerIds = Array.from(
+    new Set(
+      (reviews ?? [])
+        .map((r) => r.reviewer_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const { data: reviewers } =
+    reviewerIds.length > 0
+      ? await supabase
+          .from("member_profiles")
+          .select("id, full_name")
+          .in("id", reviewerIds)
+      : { data: [] };
+
+  const bizMap = new Map((businesses ?? []).map((b) => [b.id, b]));
+  const reviewerMap = new Map(
+    (reviewers ?? []).map((p) => [p.id, p.full_name]),
+  );
 
   return (
     <div className="space-y-6">
@@ -114,7 +132,8 @@ export default async function AdminReviewsPage({
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <CardTitle className="break-words text-base">
-                      {bizMap.get(rev.business_id) ?? "Marketplace Business"}
+                      {bizMap.get(rev.business_id)?.name ??
+                        "Marketplace Business"}
                     </CardTitle>
                     <StatusBadge status={rev.status} />
                     <Badge variant="gold">
@@ -123,23 +142,50 @@ export default async function AdminReviewsPage({
                     </Badge>
                   </div>
                   <CardDescription>
-                    Submitted {formatDateTime(rev.created_at)}
+                    Reviewer:{" "}
+                    {rev.reviewer_id ? (
+                      <Link
+                        href={`/admin/members/${rev.reviewer_id}`}
+                        className="font-semibold text-forest hover:underline"
+                      >
+                        {reviewerMap.get(rev.reviewer_id) || "Member"}
+                      </Link>
+                    ) : (
+                      "Member"
+                    )}{" "}
+                    · Submitted {formatDateTime(rev.created_at)}
                   </CardDescription>
                 </div>
 
-                {rev.status !== "published" && (
-                  <form action={moderateReviewAction} className="shrink-0">
+                <div className="flex shrink-0 flex-wrap gap-2">
+                  {rev.status !== "published" && (
+                    <form action={moderateReviewAction} className="shrink-0">
+                      <input type="hidden" name="id" value={rev.id} />
+                      <input
+                        type="hidden"
+                        name="next_status"
+                        value="published"
+                      />
+                      <ActionSubmitButton
+                        variant="primary"
+                        size="sm"
+                        className="w-full sm:w-auto"
+                      >
+                        Approve &amp; Publish
+                      </ActionSubmitButton>
+                    </form>
+                  )}
+                  <form action={deleteReviewAction} className="shrink-0">
                     <input type="hidden" name="id" value={rev.id} />
-                    <input type="hidden" name="next_status" value="published" />
                     <ActionSubmitButton
-                      variant="primary"
+                      variant="danger"
                       size="sm"
-                      className="w-full sm:w-auto"
+                      confirmMessage="Permanently delete this business review?"
                     >
-                      Approve &amp; Publish
+                      Delete
                     </ActionSubmitButton>
                   </form>
-                )}
+                </div>
               </CardHeader>
 
               <CardContent className="space-y-3">

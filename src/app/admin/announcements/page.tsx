@@ -1,9 +1,11 @@
-import { Megaphone } from "@/components/icons";
+import Link from "next/link";
+import { Megaphone, Search } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasAnyPermission, hasPermission, requireAnyOfficer } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
 import {
   Badge,
+  Button,
   Card,
   CardContent,
   CardDescription,
@@ -15,6 +17,7 @@ import {
   Select,
   StatusBadge,
   Textarea,
+  buttonStyles,
 } from "@/components/ui";
 import {
   AccessDeniedPanel,
@@ -26,7 +29,16 @@ import {
   createAnnouncementAction,
   deleteAnnouncementAction,
   transitionAnnouncementAction,
+  updateAnnouncementAction,
 } from "./actions";
+
+const ANN_STATUS_TABS = [
+  { key: "all", label: "All" },
+  { key: "published", label: "Published" },
+  { key: "pending_review", label: "Pending Review" },
+  { key: "draft", label: "Drafts" },
+  { key: "archived", label: "Archived" },
+] as const;
 
 export default async function AdminAnnouncementsPage({
   searchParams,
@@ -50,14 +62,26 @@ export default async function AdminAnnouncementsPage({
   }
 
   const canPublish = hasPermission(ctx.permissions, "announcements.publish");
+  const activeStatus = getSearchParamValue(sp.status, "all");
+  const q = getSearchParamValue(sp.q).trim();
   const successMessage = getSearchParamValue(sp.success) || undefined;
   const errorMessage = getSearchParamValue(sp.error) || undefined;
 
   const supabase = await createClient();
-  const { data: items, error } = await supabase
+  let query = supabase
     .from("announcements")
     .select("*")
     .order("created_at", { ascending: false });
+
+  if (activeStatus !== "all") {
+    query = query.eq("status", activeStatus);
+  }
+  if (q) {
+    const safeQ = q.replaceAll(",", " ");
+    query = query.or(`title.ilike.%${safeQ}%,excerpt.ilike.%${safeQ}%`);
+  }
+
+  const { data: items, error } = await query;
 
   return (
     <div className="space-y-6">
@@ -175,6 +199,47 @@ export default async function AdminAnnouncementsPage({
         </CardContent>
       </Card>
 
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <nav
+          aria-label="Announcement status filter"
+          className="flex-wrap-balance flex gap-2"
+        >
+          {ANN_STATUS_TABS.map((tab) => (
+            <Link
+              key={tab.key}
+              href={`/admin/announcements?status=${tab.key}${q ? `&q=${encodeURIComponent(q)}` : ""}`}
+              className={buttonStyles({
+                variant: activeStatus === tab.key ? "primary" : "outline",
+                size: "sm",
+              })}
+            >
+              {tab.label}
+            </Link>
+          ))}
+        </nav>
+
+        <form
+          method="GET"
+          action="/admin/announcements"
+          className="flex w-full gap-2 sm:w-auto"
+        >
+          {activeStatus !== "all" && (
+            <input type="hidden" name="status" value={activeStatus} />
+          )}
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder="Search announcements..."
+            aria-label="Search announcements"
+            className="sm:w-56"
+          />
+          <Button type="submit" variant="outline" size="sm">
+            <Search className="size-4" aria-hidden="true" />
+            <span>Search</span>
+          </Button>
+        </form>
+      </div>
+
       {!items || items.length === 0 ? (
         <EmptyState
           icon={<Megaphone className="size-6" />}
@@ -244,7 +309,11 @@ export default async function AdminAnnouncementsPage({
                   {canPublish && (
                     <form action={deleteAnnouncementAction}>
                       <input type="hidden" name="id" value={item.id} />
-                      <ActionSubmitButton variant="danger" size="sm">
+                      <ActionSubmitButton
+                        variant="danger"
+                        size="sm"
+                        confirmMessage={`Permanently delete announcement "${item.title}"?`}
+                      >
                         Delete
                       </ActionSubmitButton>
                     </form>
@@ -267,6 +336,86 @@ export default async function AdminAnnouncementsPage({
                     <strong>Rejection Reason:</strong> {item.rejection_reason}
                   </div>
                 )}
+
+                <details className="rounded-xl border border-border bg-canvas p-3">
+                  <summary className="cursor-pointer text-sm font-semibold text-[#1C4425]">
+                    Edit Announcement Content
+                  </summary>
+                  <form
+                    action={updateAnnouncementAction}
+                    className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2"
+                  >
+                    <input type="hidden" name="id" value={item.id} />
+                    <FormField
+                      id={`edit-ann-title-${item.id}`}
+                      label="Headline"
+                      required
+                      className="sm:col-span-2"
+                    >
+                      <Input name="title" defaultValue={item.title} required />
+                    </FormField>
+                    <FormField
+                      id={`edit-ann-aud-${item.id}`}
+                      label="Audience"
+                    >
+                      <Select
+                        name="audience"
+                        defaultValue={item.audience}
+                        options={[
+                          { value: "public", label: "Public (Everyone)" },
+                          { value: "members", label: "Verified Members Only" },
+                          { value: "officers", label: "Officers Only" },
+                        ]}
+                      />
+                    </FormField>
+                    <FormField
+                      id={`edit-ann-prio-${item.id}`}
+                      label="Priority"
+                    >
+                      <Select
+                        name="priority"
+                        defaultValue={item.priority}
+                        options={[
+                          { value: "normal", label: "Normal" },
+                          { value: "important", label: "Important" },
+                          { value: "urgent", label: "Urgent" },
+                        ]}
+                      />
+                    </FormField>
+                    <FormField
+                      id={`edit-ann-exc-${item.id}`}
+                      label="Short Excerpt"
+                      className="sm:col-span-2"
+                    >
+                      <Input
+                        name="excerpt"
+                        defaultValue={item.excerpt ?? ""}
+                      />
+                    </FormField>
+                    <FormField
+                      id={`edit-ann-body-${item.id}`}
+                      label="Body"
+                      required
+                      className="sm:col-span-2"
+                    >
+                      <Textarea
+                        name="body"
+                        rows={4}
+                        defaultValue={item.body}
+                        required
+                      />
+                    </FormField>
+                    <div className="sm:col-span-2">
+                      <ActionSubmitButton
+                        variant="secondary"
+                        size="sm"
+                        pendingLabel="Saving..."
+                      >
+                        Save Changes
+                      </ActionSubmitButton>
+                    </div>
+                  </form>
+                </details>
 
                 {canPublish && item.status === "pending_review" && (
                   <form
