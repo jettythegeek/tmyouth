@@ -6,6 +6,17 @@ import { createClient } from "@/lib/supabase/server";
 import { businessListingSchema } from "@/lib/validators";
 import type { ActionState } from "@/components/member/actionTypes";
 
+function readUniqueFormValues(formData: FormData, key: string): string[] {
+  return Array.from(
+    new Set(
+      formData
+        .getAll(key)
+        .map((v) => String(v).trim())
+        .filter(Boolean),
+    ),
+  );
+}
+
 export async function saveBusinessListingAction(
   _prevState: ActionState,
   formData: FormData,
@@ -27,12 +38,24 @@ export async function saveBusinessListingAction(
 
   const parsed = businessListingSchema.safeParse({
     business_id: formData.get("business_id") ?? "",
+    listing_type: formData.get("listing_type") ?? "product",
     title: formData.get("title") ?? "",
     description: formData.get("description") ?? "",
+    category: formData.get("category") ?? "",
     price_ngn: priceOnRequest || rawPrice === "" ? null : Number(rawPrice),
     price_on_request: priceOnRequest,
+    pricing_unit: formData.get("pricing_unit") ?? "fixed",
     availability: formData.get("availability") ?? "available",
-    category: formData.get("category") ?? "",
+    images: readUniqueFormValues(formData, "images"),
+    payment_methods: readUniqueFormValues(formData, "payment_methods"),
+    fulfillment_options: readUniqueFormValues(formData, "fulfillment_options"),
+    delivery_note: formData.get("delivery_note") ?? "",
+    item_condition: formData.get("item_condition") ?? "",
+    duration_estimate: formData.get("duration_estimate") ?? "",
+    service_location_mode: formData.get("service_location_mode") ?? "",
+    booking_required: formData.get("booking_required") === "on",
+    service_schedule: formData.get("service_schedule") ?? "",
+    additional_notes: formData.get("additional_notes") ?? "",
   });
 
   if (!parsed.success) {
@@ -48,7 +71,7 @@ export async function saveBusinessListingAction(
   // Verify business ownership and non-suspended status
   const { data: biz } = await supabase
     .from("businesses")
-    .select("id, status, owner_id")
+    .select("id, status, owner_id, slug")
     .eq("id", data.business_id)
     .eq("owner_id", ctx.user.id)
     .maybeSingle();
@@ -66,17 +89,37 @@ export async function saveBusinessListingAction(
     };
   }
 
+  const isService = data.listing_type === "service";
+
+  const payload = {
+    business_id: data.business_id,
+    listing_type: data.listing_type,
+    title: data.title,
+    description: data.description,
+    category: data.category,
+    price_ngn: data.price_on_request ? null : data.price_ngn ?? null,
+    price_on_request: data.price_on_request,
+    pricing_unit: data.pricing_unit,
+    availability: data.availability,
+    images: data.images,
+    payment_methods: data.payment_methods,
+    fulfillment_options: isService ? [] : data.fulfillment_options,
+    delivery_note: isService ? null : data.delivery_note || null,
+    item_condition: isService ? null : data.item_condition || null,
+    duration_estimate: isService ? data.duration_estimate || null : null,
+    service_location_mode: isService
+      ? data.service_location_mode || null
+      : null,
+    booking_required: isService ? data.booking_required : false,
+    service_schedule: isService ? data.service_schedule || null : null,
+    additional_notes: isService ? data.additional_notes || null : null,
+  };
+
   if (listingId) {
     const { error } = await supabase
       .from("business_listings")
       .update({
-        business_id: data.business_id,
-        title: data.title,
-        description: data.description || null,
-        price_ngn: data.price_on_request ? null : data.price_ngn ?? null,
-        price_on_request: data.price_on_request,
-        availability: data.availability,
-        category: data.category || null,
+        ...payload,
         status: nextStatus,
       })
       .eq("id", listingId)
@@ -90,6 +133,9 @@ export async function saveBusinessListingAction(
     }
 
     revalidatePath("/member/listings");
+    revalidatePath("/marketplace");
+    revalidatePath(`/marketplace/${biz.slug}`);
+    revalidatePath("/directory");
     return {
       status: "success",
       message:
@@ -102,14 +148,8 @@ export async function saveBusinessListingAction(
   }
 
   const { error } = await supabase.from("business_listings").insert({
-    business_id: data.business_id,
+    ...payload,
     owner_id: ctx.user.id,
-    title: data.title,
-    description: data.description || null,
-    price_ngn: data.price_on_request ? null : data.price_ngn ?? null,
-    price_on_request: data.price_on_request,
-    availability: data.availability,
-    category: data.category || null,
     status: nextStatus === "archived" ? "draft" : nextStatus,
   });
 
@@ -121,6 +161,9 @@ export async function saveBusinessListingAction(
   }
 
   revalidatePath("/member/listings");
+  revalidatePath("/marketplace");
+  revalidatePath(`/marketplace/${biz.slug}`);
+  revalidatePath("/directory");
   return {
     status: "success",
     message:
@@ -147,5 +190,7 @@ export async function deleteBusinessListingAction(
   }
 
   revalidatePath("/member/listings");
+  revalidatePath("/marketplace");
+  revalidatePath("/directory");
   return { ok: true };
 }

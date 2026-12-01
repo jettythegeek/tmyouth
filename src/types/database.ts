@@ -106,49 +106,82 @@ export type Database = {
       }
       business_listings: {
         Row: {
+          additional_notes: string | null
           availability: string
+          booking_required: boolean
           business_id: string
           category: string | null
           created_at: string
+          delivery_note: string | null
           description: string | null
+          duration_estimate: string | null
+          fulfillment_options: string[]
           id: string
           images: string[]
           is_demo: boolean
+          item_condition: string | null
+          listing_type: string
           owner_id: string
+          payment_methods: string[]
           price_ngn: number | null
           price_on_request: boolean
+          pricing_unit: string
+          service_location_mode: string | null
+          service_schedule: string | null
           status: string
           title: string
           updated_at: string
         }
         Insert: {
+          additional_notes?: string | null
           availability?: string
+          booking_required?: boolean
           business_id: string
           category?: string | null
           created_at?: string
+          delivery_note?: string | null
           description?: string | null
+          duration_estimate?: string | null
+          fulfillment_options?: string[]
           id?: string
           images?: string[]
           is_demo?: boolean
+          item_condition?: string | null
+          listing_type?: string
           owner_id: string
+          payment_methods?: string[]
           price_ngn?: number | null
           price_on_request?: boolean
+          pricing_unit?: string
+          service_location_mode?: string | null
+          service_schedule?: string | null
           status?: string
           title: string
           updated_at?: string
         }
         Update: {
+          additional_notes?: string | null
           availability?: string
+          booking_required?: boolean
           business_id?: string
           category?: string | null
           created_at?: string
+          delivery_note?: string | null
           description?: string | null
+          duration_estimate?: string | null
+          fulfillment_options?: string[]
           id?: string
           images?: string[]
           is_demo?: boolean
+          item_condition?: string | null
+          listing_type?: string
           owner_id?: string
+          payment_methods?: string[]
           price_ngn?: number | null
           price_on_request?: boolean
+          pricing_unit?: string
+          service_location_mode?: string | null
+          service_schedule?: string | null
           status?: string
           title?: string
           updated_at?: string

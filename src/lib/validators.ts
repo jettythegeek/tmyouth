@@ -411,17 +411,112 @@ export const businessProfileSchema = z.object({
   contact_consent_given: z.boolean().default(false),
 });
 
-export const businessListingSchema = z.object({
-  business_id: z.string().uuid("Select a business."),
-  title: z.string().trim().min(2, "Item/service title is required.").max(140),
-  description: z.string().trim().max(1200).optional().or(z.literal("")),
-  price_ngn: z.coerce.number().nonnegative().nullable().optional(),
-  price_on_request: z.boolean().default(false),
-  availability: z
-    .enum(["available", "limited", "out_of_stock", "by_order"])
-    .default("available"),
-  category: z.string().trim().max(80).optional().or(z.literal("")),
-});
+export const businessListingSchema = z
+  .object({
+    business_id: z.string().uuid("Select a business."),
+    listing_type: z.enum(["product", "service"]).default("product"),
+    title: z
+      .string()
+      .trim()
+      .min(2, "Product or service name is required.")
+      .max(140, "Name must be 140 characters or shorter."),
+    description: z
+      .string()
+      .trim()
+      .min(5, "Enter a brief description (at least 5 characters).")
+      .max(1200, "Description must be 1200 characters or shorter."),
+    category: z.string().trim().min(1, "Select a category.").max(80),
+    price_ngn: z.coerce
+      .number()
+      .nonnegative("Price cannot be negative.")
+      .nullable()
+      .optional(),
+    price_on_request: z.boolean().default(false),
+    pricing_unit: z
+      .enum([
+        "fixed",
+        "starting_from",
+        "per_hour",
+        "per_session",
+        "per_day",
+        "per_project",
+        "per_item",
+      ])
+      .default("fixed"),
+    availability: z
+      .enum(["available", "limited", "out_of_stock", "by_order"])
+      .default("available"),
+    images: z
+      .array(
+        z
+          .string()
+          .trim()
+          .url("Invalid image URL.")
+          .refine(
+            (u) => /^https?:\/\//i.test(u),
+            "Image URL must use http or https.",
+          ),
+      )
+      .max(4, "Upload up to 4 pictures.")
+      .default([]),
+    payment_methods: z
+      .array(z.enum(["cash", "transfer", "pos"]))
+      .min(1, "Select at least one payment method (Cash, Transfer, or POS)."),
+    fulfillment_options: z.array(z.enum(["delivery", "pickup"])).default([]),
+    delivery_note: z.string().trim().max(240).optional().or(z.literal("")),
+    item_condition: z
+      .enum(["new", "pre_owned", "handmade", "fresh"])
+      .optional()
+      .or(z.literal("")),
+    duration_estimate: z.string().trim().max(120).optional().or(z.literal("")),
+    service_location_mode: z
+      .enum(["home_visit", "in_shop", "both", "remote"])
+      .optional()
+      .or(z.literal("")),
+    booking_required: z.boolean().default(false),
+    service_schedule: z.string().trim().max(160).optional().or(z.literal("")),
+    additional_notes: z.string().trim().max(600).optional().or(z.literal("")),
+  })
+  .superRefine((data, ctx) => {
+    if (
+      !data.price_on_request &&
+      (data.price_ngn === null ||
+        data.price_ngn === undefined ||
+        Number.isNaN(data.price_ngn))
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["price_ngn"],
+        message: "Enter a price or tick 'Price on request'.",
+      });
+    }
+
+    if (data.listing_type === "product" && data.fulfillment_options.length < 1) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["fulfillment_options"],
+        message: "Select Delivery, Pickup, or both.",
+      });
+    }
+
+    if (data.listing_type === "service") {
+      if (!data.duration_estimate || data.duration_estimate.trim().length < 2) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["duration_estimate"],
+          message: "Specify how long it takes to deliver this service.",
+        });
+      }
+      if (!data.service_location_mode) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["service_location_mode"],
+          message:
+            "Select whether you visit the customer's home, they come to you, or online.",
+        });
+      }
+    }
+  });
 
 export const businessReviewSchema = z.object({
   business_id: z.string().uuid(),

@@ -15,9 +15,11 @@ import {
   Sparkles,
   Star,
   Store,
+  Wrench,
 } from "@/components/icons";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { BusinessReviewForm } from "@/components/marketplace/BusinessReviewForm";
+import { ListingMetaBadges } from "@/components/marketplace/ListingMetaBadges";
 import { ListingReportForm } from "@/components/marketplace/ListingReportForm";
 import { MarketplaceMessageForm } from "@/components/marketplace/MarketplaceMessageForm";
 import {
@@ -34,21 +36,15 @@ import {
 import {
   BUSINESS_CATEGORY_LABELS,
   formatDate,
-  formatNgn,
   toWhatsAppUrl,
 } from "@/lib/format";
+import {
+  formatListingPrice,
+  getListingAvailabilityMeta,
+  getListingCategoryLabel,
+} from "@/lib/listing-options";
 import { getPublicShellData } from "@/lib/public-shell-props";
 import { createClient } from "@/lib/supabase/server";
-
-const AVAILABILITY_META: Record<
-  string,
-  { label: string; variant: "success" | "warning" | "danger" | "info" }
-> = {
-  available: { label: "Available", variant: "success" },
-  limited: { label: "Limited Stock", variant: "warning" },
-  out_of_stock: { label: "Out of Stock", variant: "danger" },
-  by_order: { label: "Made to Order", variant: "info" },
-};
 
 function toSafeHttpUrl(raw: string | null | undefined): string | null {
   if (!raw) return null;
@@ -362,20 +358,18 @@ export default async function BusinessDetailPage({
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
               {activeListings.map((item) => {
-                const avail =
-                  AVAILABILITY_META[item.availability] ?? {
-                    label: item.availability,
-                    variant: "neutral" as const,
-                  };
-                const displayPrice =
-                  item.price_on_request || item.price_ngn === null
-                    ? "Price on request"
-                    : formatNgn(item.price_ngn);
+                const isService = item.listing_type === "service";
+                const avail = getListingAvailabilityMeta(
+                  item.availability,
+                  item.listing_type,
+                );
+                const categoryLabel = getListingCategoryLabel(item.category);
+                const displayPrice = formatListingPrice(item);
 
                 return (
-                  <Card key={item.id} className="overflow-hidden">
-                    {item.images[0] && (
-                      <div className="h-44 w-full border-b border-border bg-soft">
+                  <Card key={item.id} className="flex flex-col overflow-hidden">
+                    {item.images[0] ? (
+                      <div className="relative h-44 w-full border-b border-border bg-soft">
                         <img
                           src={item.images[0]}
                           alt={item.title}
@@ -383,14 +377,47 @@ export default async function BusinessDetailPage({
                           decoding="async"
                           className="h-full w-full object-cover"
                         />
+                        {item.images.length > 1 && (
+                          <span className="absolute right-2.5 bottom-2.5 rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-semibold text-white backdrop-blur-xs">
+                            +{item.images.length - 1} more
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="flex h-32 w-full items-center justify-center border-b border-border bg-gradient-to-br from-soft to-[#e2eed9]">
+                        {isService ? (
+                          <Wrench
+                            className="size-9 text-forest/30"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Package
+                            className="size-9 text-forest/30"
+                            aria-hidden="true"
+                          />
+                        )}
                       </div>
                     )}
                     <CardHeader className="pb-2">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge variant={isService ? "info" : "forest"}>
+                            {isService ? (
+                              <Wrench
+                                className="size-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Package
+                                className="size-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <span>{isService ? "Service" : "Product"}</span>
+                          </Badge>
                           <Badge variant={avail.variant}>{avail.label}</Badge>
-                          {item.category && (
-                            <Badge variant="neutral">{item.category}</Badge>
+                          {categoryLabel && (
+                            <Badge variant="neutral">{categoryLabel}</Badge>
                           )}
                         </div>
                         <span className="font-display text-base font-bold text-forest">
@@ -399,12 +426,15 @@ export default async function BusinessDetailPage({
                       </div>
                       <CardTitle className="mt-1.5 text-lg">{item.title}</CardTitle>
                     </CardHeader>
-                    <CardContent className="space-y-3 pt-2">
-                      {item.description && (
-                        <p className="whitespace-pre-line text-sm text-muted leading-relaxed">
-                          {item.description}
-                        </p>
-                      )}
+                    <CardContent className="flex flex-1 flex-col justify-between gap-3 pt-2">
+                      <div className="space-y-3">
+                        {item.description && (
+                          <p className="whitespace-pre-line text-sm text-muted leading-relaxed">
+                            {item.description}
+                          </p>
+                        )}
+                        <ListingMetaBadges item={item} variant="detailed" />
+                      </div>
                       {shellData.user?.id !== business.owner_id && (
                         <div className="pt-1">
                           <Link
@@ -412,7 +442,7 @@ export default async function BusinessDetailPage({
                             className={buttonStyles({ variant: "outline", size: "sm" })}
                           >
                             <MessageCircle className="size-3.5 shrink-0" aria-hidden="true" />
-                            <span>Enquire to Buy</span>
+                            <span>{isService ? "Book / Enquire" : "Enquire to Buy"}</span>
                           </Link>
                         </div>
                       )}

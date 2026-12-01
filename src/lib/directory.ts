@@ -81,13 +81,24 @@ export interface MemberProfileListing {
   business_id: string;
   businessName: string;
   businessSlug: string;
+  listing_type: string;
   title: string;
   description: string | null;
   category: string | null;
   price_ngn: number | null;
   price_on_request: boolean;
+  pricing_unit: string;
   availability: string;
   images: string[];
+  fulfillment_options: string[];
+  payment_methods: string[];
+  delivery_note: string | null;
+  item_condition: string | null;
+  duration_estimate: string | null;
+  service_location_mode: string | null;
+  booking_required: boolean;
+  service_schedule: string | null;
+  additional_notes: string | null;
   created_at: string;
 }
 
@@ -388,13 +399,24 @@ export async function loadMemberProfileDetail(
   let rawListings: Array<{
     id: string;
     business_id: string;
+    listing_type: string;
     title: string;
     description: string | null;
     category: string | null;
     price_ngn: number | null;
     price_on_request: boolean;
+    pricing_unit: string;
     availability: string;
     images: string[];
+    fulfillment_options: string[];
+    payment_methods: string[];
+    delivery_note: string | null;
+    item_condition: string | null;
+    duration_estimate: string | null;
+    service_location_mode: string | null;
+    booking_required: boolean;
+    service_schedule: string | null;
+    additional_notes: string | null;
     created_at: string;
   }> = [];
 
@@ -409,7 +431,7 @@ export async function loadMemberProfileDetail(
       supabase
         .from("business_listings")
         .select(
-          "id, business_id, title, description, category, price_ngn, price_on_request, availability, images, created_at",
+          "id, business_id, listing_type, title, description, category, price_ngn, price_on_request, pricing_unit, availability, images, fulfillment_options, payment_methods, delivery_note, item_condition, duration_estimate, service_location_mode, booking_required, service_schedule, additional_notes, created_at",
         )
         .in("business_id", businessIds)
         .eq("status", "published")
@@ -464,6 +486,8 @@ export async function loadMemberProfileDetail(
     return {
       ...item,
       images: item.images ?? [],
+      fulfillment_options: item.fulfillment_options ?? [],
+      payment_methods: item.payment_methods ?? [],
       businessName: parent?.name ?? "Member Business",
       businessSlug: parent?.slug ?? "",
     };

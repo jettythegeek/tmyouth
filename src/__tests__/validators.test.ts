@@ -5,6 +5,12 @@ import {
   normalizePhoneNumber,
 } from "@/lib/format";
 import {
+  formatListingPrice,
+  getListingAvailabilityMeta,
+  getListingCategoryLabel,
+  getPaymentMethodDisplayItems,
+} from "@/lib/listing-options";
+import {
   businessListingSchema,
   businessProfileSchema,
   contactEnquirySchema,
@@ -224,35 +230,177 @@ describe("businessProfileSchema", () => {
 });
 
 describe("businessListingSchema", () => {
-  it("coerces price_ngn and applies availability/price_on_request defaults", () => {
-    const res = businessListingSchema.safeParse({
-      business_id: VALID_UUID,
-      title: "Jollof Party Pack",
-      price_ngn: "12500",
-    });
+  const validProductPayload = {
+    business_id: VALID_UUID,
+    listing_type: "product" as const,
+    title: "Jollof Party Pack",
+    description: "Freshly cooked party jollof rice with grilled chicken.",
+    category: "food_drinks",
+    price_ngn: "12500",
+    fulfillment_options: ["delivery", "pickup"] as const,
+    payment_methods: ["cash", "transfer", "pos"] as const,
+    images: ["https://example.supabase.co/storage/v1/object/public/public-media/u1/jollof.jpg"],
+  };
+
+  const validServicePayload = {
+    business_id: VALID_UUID,
+    listing_type: "service" as const,
+    title: "Home AC Servicing & Gas Refill",
+    description: "Complete indoor and outdoor unit cleaning, pressure check, and gas top-up.",
+    category: "home_repairs_artisans",
+    price_ngn: 15000,
+    pricing_unit: "per_session" as const,
+    duration_estimate: "1–2 hours",
+    service_location_mode: "home_visit" as const,
+    booking_required: true,
+    service_schedule: "Mon–Sat, 8am – 6pm",
+    additional_notes: "Includes 14-day workmanship check.",
+    payment_methods: ["cash"] as const,
+  };
+
+  it("coerces price_ngn and validates a complete product listing with delivery, pickup, and payment methods", () => {
+    const res = businessListingSchema.safeParse(validProductPayload);
     expect(res.success).toBe(true);
     if (res.success) {
+      expect(res.data.listing_type).toBe("product");
       expect(res.data.price_ngn).toBe(12500);
       expect(res.data.price_on_request).toBe(false);
       expect(res.data.availability).toBe("available");
+      expect(res.data.fulfillment_options).toEqual(["delivery", "pickup"]);
+      expect(res.data.payment_methods).toEqual(["cash", "transfer", "pos"]);
     }
   });
 
-  it("rejects non-UUID business_id and negative prices", () => {
+  it("rejects non-UUID business_id, negative prices, missing fulfillment, missing payment methods, or missing price without price_on_request", () => {
     expect(
       businessListingSchema.safeParse({
+        ...validProductPayload,
         business_id: "not-a-uuid",
-        title: "Item",
       }).success,
     ).toBe(false);
 
     expect(
       businessListingSchema.safeParse({
-        business_id: VALID_UUID,
-        title: "Item",
+        ...validProductPayload,
         price_ngn: -500,
       }).success,
     ).toBe(false);
+
+    expect(
+      businessListingSchema.safeParse({
+        ...validProductPayload,
+        price_ngn: null,
+        price_on_request: false,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      businessListingSchema.safeParse({
+        ...validProductPayload,
+        fulfillment_options: [],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      businessListingSchema.safeParse({
+        ...validProductPayload,
+        payment_methods: [],
+      }).success,
+    ).toBe(false);
+  });
+
+  it("validates a complete service listing across location modes and price_on_request", () => {
+    const res = businessListingSchema.safeParse(validServicePayload);
+    expect(res.success).toBe(true);
+    if (res.success) {
+      expect(res.data.listing_type).toBe("service");
+      expect(res.data.pricing_unit).toBe("per_session");
+      expect(res.data.service_location_mode).toBe("home_visit");
+      expect(res.data.booking_required).toBe(true);
+    }
+
+    for (const mode of ["home_visit", "in_shop", "both", "remote"] as const) {
+      expect(
+        businessListingSchema.safeParse({
+          ...validServicePayload,
+          service_location_mode: mode,
+          price_ngn: null,
+          price_on_request: true,
+        }).success,
+      ).toBe(true);
+    }
+  });
+
+  it("rejects service listings missing duration_estimate or service_location_mode", () => {
+    expect(
+      businessListingSchema.safeParse({
+        ...validServicePayload,
+        duration_estimate: "",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      businessListingSchema.safeParse({
+        ...validServicePayload,
+        service_location_mode: "",
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("listing-options helpers", () => {
+  it("formats Cash Only when only cash is selected and lists multiple payment options otherwise", () => {
+    expect(getPaymentMethodDisplayItems(["cash"])).toEqual([
+      { key: "cash", label: "Cash Only" },
+    ]);
+    expect(getPaymentMethodDisplayItems(["cash", "transfer", "pos"])).toEqual([
+      { key: "cash", label: "Cash" },
+      { key: "transfer", label: "Bank Transfer" },
+      { key: "pos", label: "POS / Card" },
+    ]);
+    expect(getPaymentMethodDisplayItems([])).toEqual([]);
+  });
+
+  it("formats listing prices with pricing units and price_on_request", () => {
+    expect(
+      formatListingPrice({
+        price_ngn: 5000,
+        price_on_request: false,
+        pricing_unit: "per_hour",
+      }),
+    ).toContain("/ hr");
+    expect(
+      formatListingPrice({
+        price_ngn: 10000,
+        price_on_request: false,
+        pricing_unit: "starting_from",
+      }),
+    ).toMatch(/^From /);
+    expect(
+      formatListingPrice({
+        price_ngn: 10000,
+        price_on_request: true,
+        pricing_unit: "fixed",
+      }),
+    ).toBe("Price on request");
+  });
+
+  it("maps product/service categories and availability labels", () => {
+    expect(getListingCategoryLabel("food_drinks")).toBe(
+      "Food, Snacks & Catering",
+    );
+    expect(getListingCategoryLabel("home_repairs_artisans")).toBe(
+      "Home Repairs & Artisans",
+    );
+    expect(getListingCategoryLabel("Custom Tag")).toBe("Custom Tag");
+    expect(getListingCategoryLabel("")).toBeNull();
+
+    expect(getListingAvailabilityMeta("available", "service").label).toBe(
+      "Accepting Bookings",
+    );
+    expect(getListingAvailabilityMeta("available", "product").label).toBe(
+      "Available",
+    );
   });
 });
 

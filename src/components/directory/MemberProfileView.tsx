@@ -26,6 +26,7 @@ import {
   Store,
   User,
   Users,
+  Wrench,
   X,
 } from "@/components/icons";
 import {
@@ -38,14 +39,19 @@ import {
   ToastBanner,
   buttonStyles,
 } from "@/components/ui";
+import { ListingMetaBadges } from "@/components/marketplace/ListingMetaBadges";
 import {
   ACADEMIC_LEVEL_LABELS,
   BUSINESS_CATEGORY_LABELS,
   OPPORTUNITY_CATEGORY_LABELS,
   formatDate,
-  formatNgn,
   toWhatsAppUrl,
 } from "@/lib/format";
+import {
+  formatListingPrice,
+  getListingAvailabilityMeta,
+  getListingCategoryLabel,
+} from "@/lib/listing-options";
 import {
   EMPLOYMENT_STATUS_LABELS,
   getMemberInitials,
@@ -60,16 +66,6 @@ import {
 import { ShareProfileButton } from "./ShareProfileButton";
 
 type ProfileTabKey = "overview" | "business";
-
-const AVAILABILITY_META: Record<
-  string,
-  { label: string; variant: "success" | "warning" | "danger" | "info" }
-> = {
-  available: { label: "Available", variant: "success" },
-  limited: { label: "Limited Stock", variant: "warning" },
-  out_of_stock: { label: "Out of Stock", variant: "danger" },
-  by_order: { label: "Made to Order", variant: "info" },
-};
 
 export interface MemberProfileViewProps {
   detail: MemberProfileDetail;
@@ -97,14 +93,13 @@ function ProductGridCard({
   item: MemberProfileListing;
   onSelect: (item: MemberProfileListing) => void;
 }) {
-  const avail = AVAILABILITY_META[item.availability] ?? {
-    label: item.availability,
-    variant: "neutral" as const,
-  };
-  const displayPrice =
-    item.price_on_request || item.price_ngn === null
-      ? "Price on request"
-      : formatNgn(item.price_ngn);
+  const isService = item.listing_type === "service";
+  const avail = getListingAvailabilityMeta(
+    item.availability,
+    item.listing_type,
+  );
+  const categoryLabel = getListingCategoryLabel(item.category);
+  const displayPrice = formatListingPrice(item);
 
   return (
     <button
@@ -130,14 +125,28 @@ function ProductGridCard({
         </div>
       ) : (
         <div className="flex h-36 w-full items-center justify-center border-b border-border bg-gradient-to-br from-soft to-[#e2eed9]">
-          <Package className="size-10 text-forest/30" aria-hidden="true" />
+          {isService ? (
+            <Wrench className="size-10 text-forest/30" aria-hidden="true" />
+          ) : (
+            <Package className="size-10 text-forest/30" aria-hidden="true" />
+          )}
         </div>
       )}
 
       <div className="flex flex-1 flex-col justify-between gap-3 p-4">
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge variant={avail.variant}>{avail.label}</Badge>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Badge variant={isService ? "info" : "forest"}>
+                {isService ? (
+                  <Wrench className="size-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Package className="size-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>{isService ? "Service" : "Product"}</span>
+              </Badge>
+              <Badge variant={avail.variant}>{avail.label}</Badge>
+            </div>
             <span className="font-display text-sm font-bold text-forest">
               {displayPrice}
             </span>
@@ -147,8 +156,8 @@ function ProductGridCard({
             {item.title}
           </h3>
 
-          {item.category && (
-            <p className="text-xs font-medium text-muted">{item.category}</p>
+          {categoryLabel && (
+            <p className="text-xs font-medium text-muted">{categoryLabel}</p>
           )}
 
           {item.description && (
@@ -156,6 +165,8 @@ function ProductGridCard({
               {item.description}
             </p>
           )}
+
+          <ListingMetaBadges item={item} variant="compact" />
         </div>
 
         <div className="flex items-center justify-between border-t border-border/70 pt-3 text-xs font-semibold text-forest">
@@ -243,18 +254,15 @@ function ProductDetailDialog({
     onClose();
   };
 
+  const isService = item?.listing_type === "service";
+
   const avail = item
-    ? (AVAILABILITY_META[item.availability] ?? {
-        label: item.availability,
-        variant: "neutral" as const,
-      })
+    ? getListingAvailabilityMeta(item.availability, item.listing_type)
     : null;
 
-  const displayPrice = item
-    ? item.price_on_request || item.price_ngn === null
-      ? "Price on request"
-      : formatNgn(item.price_ngn)
-    : "";
+  const categoryLabel = item ? getListingCategoryLabel(item.category) : null;
+
+  const displayPrice = item ? formatListingPrice(item) : "";
 
   const activeImage =
     item && item.images.length > 0
@@ -288,9 +296,17 @@ function ProductDetailDialog({
           <div className="flex items-start justify-between gap-4 border-b border-border bg-surface px-5 py-4 sm:px-6">
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
+                <Badge variant={isService ? "info" : "forest"}>
+                  {isService ? (
+                    <Wrench className="size-3 shrink-0" aria-hidden="true" />
+                  ) : (
+                    <Package className="size-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{isService ? "Service" : "Product"}</span>
+                </Badge>
                 {avail && <Badge variant={avail.variant}>{avail.label}</Badge>}
-                {item.category && (
-                  <Badge variant="neutral">{item.category}</Badge>
+                {categoryLabel && (
+                  <Badge variant="neutral">{categoryLabel}</Badge>
                 )}
               </div>
               <h1
@@ -358,7 +374,11 @@ function ProductDetailDialog({
               </div>
             ) : (
               <div className="flex h-44 w-full items-center justify-center rounded-2xl border border-border bg-gradient-to-br from-soft to-[#e2eed9]">
-                <Package className="size-12 text-forest/30" aria-hidden="true" />
+                {isService ? (
+                  <Wrench className="size-12 text-forest/30" aria-hidden="true" />
+                ) : (
+                  <Package className="size-12 text-forest/30" aria-hidden="true" />
+                )}
               </div>
             )}
 
@@ -382,6 +402,8 @@ function ProductDetailDialog({
                 </div>
               )}
             </div>
+
+            <ListingMetaBadges item={item} variant="detailed" />
 
             <div className="space-y-1.5">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
@@ -417,7 +439,11 @@ function ProductDetailDialog({
                     aria-hidden="true"
                   />
                   <span>
-                    {isOwnProfile ? "View in Storefront" : "Enquire to Buy"}
+                    {isOwnProfile
+                      ? "View in Storefront"
+                      : isService
+                        ? "Book / Enquire"
+                        : "Enquire to Buy"}
                   </span>
                 </Link>
               )}

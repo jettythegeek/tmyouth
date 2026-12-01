@@ -1,11 +1,17 @@
 import Link from "next/link";
-import { ClipboardList } from "@/components/icons";
+import { ClipboardList, Package, Wrench } from "@/components/icons";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate, formatNgn } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import {
+  formatListingPrice,
+  getListingAvailabilityMeta,
+  getListingCategoryLabel,
+} from "@/lib/listing-options";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
 import { BusinessListingForm } from "@/components/member/BusinessListingForm";
 import { DeleteListingButton } from "@/components/member/DeleteListingButton";
+import { ListingMetaBadges } from "@/components/marketplace/ListingMetaBadges";
 import {
   Badge,
   Card,
@@ -79,11 +85,14 @@ export default async function MemberListingsPage() {
             <CardHeader>
               <CardTitle>Add Product or Service Listing</CardTitle>
               <CardDescription>
-                Set NGN pricing or mark as price on request. Listings are reviewed before appearing publicly.
+                Upload pictures, choose a category, set NGN pricing, and specify delivery/pickup or service details plus accepted payment methods.
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <BusinessListingForm businesses={activeBusinesses} />
+              <BusinessListingForm
+                userId={ctx.user.id}
+                businesses={activeBusinesses}
+              />
             </CardContent>
           </Card>
 
@@ -102,42 +111,81 @@ export default async function MemberListingsPage() {
               />
             ) : (
               <div className="space-y-4">
-                {myListings.map((listing) => (
-                  <Card key={listing.id}>
-                    <CardHeader>
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <CardTitle className="break-words">{listing.title}</CardTitle>
+                {myListings.map((listing) => {
+                  const isService = listing.listing_type === "service";
+                  const availMeta = getListingAvailabilityMeta(
+                    listing.availability,
+                    listing.listing_type,
+                  );
+                  const categoryLabel = getListingCategoryLabel(
+                    listing.category,
+                  );
+                  return (
+                    <Card key={listing.id}>
+                      <CardHeader className="space-y-3">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="flex min-w-0 flex-1 items-start gap-3">
+                            {listing.images[0] && (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={listing.images[0]}
+                                alt={listing.title}
+                                className="size-14 shrink-0 rounded-xl border border-border object-cover"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <Badge variant={isService ? "info" : "forest"}>
+                                  {isService ? (
+                                    <Wrench
+                                      className="size-3 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                  ) : (
+                                    <Package
+                                      className="size-3 shrink-0"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span>{isService ? "Service" : "Product"}</span>
+                                </Badge>
+                                {categoryLabel && (
+                                  <Badge variant="neutral">{categoryLabel}</Badge>
+                                )}
+                              </div>
+                              <CardTitle className="break-words">
+                                {listing.title}
+                              </CardTitle>
+                              <CardDescription>
+                                {bizNameMap.get(listing.business_id) ??
+                                  "My Business"}{" "}
+                                · {formatListingPrice(listing)} · Updated{" "}
+                                {formatDate(listing.updated_at)}
+                              </CardDescription>
+                            </div>
                           </div>
-                          <CardDescription>
-                            {bizNameMap.get(listing.business_id) ?? "My Business"} ·{" "}
-                            {listing.price_on_request
-                              ? "Price on request"
-                              : formatNgn(listing.price_ngn)}
-                            {" · Updated "}
-                            {formatDate(listing.updated_at)}
-                          </CardDescription>
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge variant={availMeta.variant}>
+                              {availMeta.label}
+                            </Badge>
+                            <StatusBadge status={listing.status} />
+                          </div>
                         </div>
-                        <div className="flex flex-wrap items-center gap-2">
-                          <Badge variant="neutral">
-                            {listing.availability.replaceAll("_", " ")}
-                          </Badge>
-                          <StatusBadge status={listing.status} />
+                        <ListingMetaBadges item={listing} variant="compact" />
+                      </CardHeader>
+                      <CardContent className="space-y-4">
+                        <BusinessListingForm
+                          userId={ctx.user.id}
+                          businesses={activeBusinesses}
+                          listing={listing}
+                        />
+                        <div className="border-t border-border pt-3">
+                          <DeleteListingButton listingId={listing.id} />
                         </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      <BusinessListingForm
-                        businesses={activeBusinesses}
-                        listing={listing}
-                      />
-                      <div className="border-t border-border pt-3">
-                        <DeleteListingButton listingId={listing.id} />
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </section>

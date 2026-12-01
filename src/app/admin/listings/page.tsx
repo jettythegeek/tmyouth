@@ -1,8 +1,20 @@
 import Link from "next/link";
-import { ClipboardList, Flag, MessageSquare, Search } from "@/components/icons";
+import {
+  ClipboardList,
+  Flag,
+  MessageSquare,
+  Package,
+  Search,
+  Wrench,
+} from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
-import { formatDateTime, formatNgn } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
+import {
+  formatListingPrice,
+  getListingCategoryLabel,
+} from "@/lib/listing-options";
+import { ListingMetaBadges } from "@/components/marketplace/ListingMetaBadges";
 import {
   Badge,
   Button,
@@ -361,12 +373,48 @@ export default async function AdminListingsPage({
                 header: "Listing",
                 render: (row) => {
                   const biz = bizMap.get(row.business_id);
+                  const isService = row.listing_type === "service";
+                  const categoryLabel = getListingCategoryLabel(row.category);
                   return (
-                    <div>
-                      <p className="font-semibold text-ink">{row.title}</p>
-                      <p className="text-xs text-muted">
-                        {biz?.name ?? "Unknown Business"}
-                      </p>
+                    <div className="space-y-1.5">
+                      <div className="flex items-start gap-2.5">
+                        {row.images[0] && (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={row.images[0]}
+                            alt={row.title}
+                            className="size-10 shrink-0 rounded-lg border border-border object-cover"
+                          />
+                        )}
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Badge variant={isService ? "info" : "forest"}>
+                              {isService ? (
+                                <Wrench
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Package
+                                  className="size-3 shrink-0"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <span>{isService ? "Service" : "Product"}</span>
+                            </Badge>
+                            {categoryLabel && (
+                              <Badge variant="neutral">{categoryLabel}</Badge>
+                            )}
+                          </div>
+                          <p className="mt-1 font-semibold text-ink">
+                            {row.title}
+                          </p>
+                          <p className="text-xs text-muted">
+                            {biz?.name ?? "Unknown Business"}
+                          </p>
+                        </div>
+                      </div>
+                      <ListingMetaBadges item={row} variant="compact" />
                     </div>
                   );
                 },
@@ -376,9 +424,7 @@ export default async function AdminListingsPage({
                 header: "Price",
                 render: (row) => (
                   <span className="text-sm font-medium text-ink">
-                    {row.price_on_request
-                      ? "Price on request"
-                      : formatNgn(row.price_ngn)}
+                    {formatListingPrice(row)}
                   </span>
                 ),
               },
