@@ -1,16 +1,16 @@
 import { PublicShellSkeleton } from "@/components/skeletons/PublicSkeletons";
-import { Skeleton, SkeletonBreadcrumbs } from "@/components/ui/Skeleton";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 export default function MemberProfileLoading() {
   return (
     <PublicShellSkeleton label="Loading member profile">
       <div className="bg-[#F1F8E7] py-6 sm:py-10">
-        <div className="mx-auto max-w-5xl space-y-6 px-4 sm:px-6">
-          <SkeletonBreadcrumbs items={3} />
+        <div className="mx-auto max-w-5xl space-y-5 px-4 sm:px-6">
+          <Skeleton className="h-9 w-36 rounded-xl" />
 
           {/* Profile Header Card Skeleton */}
           <div className="overflow-hidden rounded-3xl border border-border bg-surface shadow-sm">
-            <Skeleton tone="dark" className="h-40 w-full rounded-none sm:h-52" />
+            <Skeleton tone="dark" className="h-36 w-full rounded-none sm:h-48" />
             <div className="px-4 pb-5 sm:px-8">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -29,9 +29,7 @@ export default function MemberProfileLoading() {
             </div>
             <div className="flex gap-4 border-t border-border px-6 py-3">
               <Skeleton className="h-5 w-20 rounded-md" />
-              <Skeleton className="h-5 w-16 rounded-md" />
-              <Skeleton className="h-5 w-24 rounded-md" />
-              <Skeleton className="h-5 w-32 rounded-md" />
+              <Skeleton className="h-5 w-20 rounded-md" />
             </div>
           </div>
 
@@ -48,7 +46,6 @@ export default function MemberProfileLoading() {
             </div>
             <div className="space-y-4 lg:col-span-7">
               <div className="space-y-3 rounded-2xl border border-border bg-surface p-5">
-                <Skeleton className="h-36 w-full rounded-xl" />
                 <Skeleton className="h-5 w-48 rounded-md" />
                 <Skeleton className="h-4 w-full rounded-md" />
                 <Skeleton className="h-4 w-4/5 rounded-md" />

@@ -805,6 +805,36 @@
   min-inline-size: 0;
 }
 
+/* Native <dialog> modal scroll containment & backdrop styling */
+.tpya-detail-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(calc(100vw - 2rem), 42rem);
+  max-height: min(calc(100dvh - 2rem), 46rem);
+  border: 1px solid color-mix(in srgb, var(--tpya-forest) 16%, transparent);
+  border-radius: 1.5rem;
+  background-color: var(--tpya-surface);
+  color: var(--tpya-ink);
+  box-shadow: 0 24px 64px -16px rgba(19, 49, 26, 0.35);
+  overflow: hidden;
+}
+
+.tpya-detail-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.tpya-detail-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.tpya-detail-dialog::backdrop {
+  background-color: rgba(19, 38, 26, 0.58);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
 /* ==========================================================================
    Print Isolation for TPYA Digital Membership Card
    ========================================================================== */
