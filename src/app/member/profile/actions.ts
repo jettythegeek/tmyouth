@@ -238,6 +238,7 @@ export async function updateProfileAction(
   revalidatePath("/member/profile");
   revalidatePath("/member/dashboard");
   revalidatePath("/member/directory");
+  revalidatePath("/directory");
 
   return {
     status: "success",

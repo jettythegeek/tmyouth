@@ -1,10 +1,12 @@
-import { Settings } from "@/components/icons";
+import Link from "next/link";
+import { MapPin, Settings } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/settings";
 import { formatDateTime } from "@/lib/format";
 import {
   Badge,
+  buttonStyles,
   Card,
   CardContent,
   CardDescription,
@@ -52,21 +54,27 @@ export default async function AdminSettingsPage({
 
   const canViewAudit = hasPermission(ctx.permissions, "audit.view");
   const supabase = await createClient();
-  const [{ data: decisionLogs }, { data: skills }] = await Promise.all([
-    canViewAudit
-      ? supabase
-          .from("audit_logs")
-          .select("id, action, summary, created_at")
-          .eq("entity_type", "site_settings")
-          .order("created_at", { ascending: false })
-          .limit(10)
-      : Promise.resolve({ data: [] }),
-    supabase
-      .from("skills")
-      .select("id, name, category")
-      .order("category")
-      .order("name"),
-  ]);
+  const [{ data: decisionLogs }, { data: skills }, { data: streets }] =
+    await Promise.all([
+      canViewAudit
+        ? supabase
+            .from("audit_logs")
+            .select("id, action, summary, created_at")
+            .eq("entity_type", "site_settings")
+            .order("created_at", { ascending: false })
+            .limit(10)
+        : Promise.resolve({ data: [] }),
+      supabase
+        .from("skills")
+        .select("id, name, category")
+        .order("category")
+        .order("name"),
+      supabase
+        .from("estate_streets")
+        .select("id, name, is_active")
+        .order("sort_order", { ascending: true })
+        .order("name", { ascending: true }),
+    ]);
 
   const flags = settings.feature_flags;
 
@@ -296,6 +304,53 @@ export default async function AdminSettingsPage({
           </CardContent>
         </Card>
       </form>
+
+      {/* Estate Streets Quick Management Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <MapPin
+                  className="size-5 shrink-0 text-forest"
+                  aria-hidden="true"
+                />
+                <span>Estate Streets ({streets?.length ?? 0})</span>
+              </CardTitle>
+              <CardDescription>
+                Manage the seeded Trademore Estate street dropdown list used
+                during registration and profile editing.
+              </CardDescription>
+            </div>
+            <Link
+              href="/admin/streets"
+              className={buttonStyles({ variant: "secondary", size: "sm" })}
+            >
+              Manage Streets
+            </Link>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {!streets || streets.length === 0 ? (
+            <EmptyState
+              title="No streets configured"
+              description="Add Trademore Estate streets in the Estate Streets manager."
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {streets.map((street) => (
+                <Badge
+                  key={street.id}
+                  variant={street.is_active ? "success" : "neutral"}
+                >
+                  {street.name}
+                  {!street.is_active ? " (Hidden)" : ""}
+                </Badge>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Skills Taxonomy Management */}
       <Card>

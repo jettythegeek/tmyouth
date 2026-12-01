@@ -15,6 +15,7 @@ import {
   Home,
   LayoutDashboard,
   Mail,
+  MapPin,
   Megaphone,
   MessageSquare,
   MessageSquareWarning,
@@ -67,6 +68,7 @@ const ICON_MAP: Record<
   wallet: Wallet,
   dues: Wallet,
   mail: Mail,
+  "map-pin": MapPin,
   community: HeartHandshake,
 };
 

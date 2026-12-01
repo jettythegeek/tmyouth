@@ -36,6 +36,7 @@ export async function updateDirectoryPrivacyAction(
 
   revalidatePath("/member/settings");
   revalidatePath("/member/directory");
+  revalidatePath("/directory");
   return {
     status: "success",
     message: "Directory visibility settings saved.",

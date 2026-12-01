@@ -46,6 +46,7 @@ import {
   RegistrationSteps,
   type SkillOption,
 } from "./RegistrationSteps";
+import type { EstateStreetOption } from "@/lib/streets";
 
 export type { SkillOption };
 
@@ -54,6 +55,7 @@ export interface JoinWizardProps {
   initialAvatarUrl?: string | null;
   initialData: ApplicationPayload;
   skills: SkillOption[];
+  streets: EstateStreetOption[];
   clarificationNote?: string | null;
 }
 
@@ -62,6 +64,7 @@ export function JoinWizard({
   initialAvatarUrl,
   initialData,
   skills,
+  streets,
   clarificationNote,
 }: JoinWizardProps) {
   const router = useRouter();
@@ -187,7 +190,7 @@ export function JoinWizard({
       }
       if (form.street_name.trim().length < 2) {
         nextErrors.street_name =
-          "Please enter your Trademore Estate street name.";
+          "Please select your Trademore Estate street.";
       }
       if (form.house_number.trim().length < 1) {
         nextErrors.house_number = "Please enter your house or plot number.";
@@ -432,6 +435,7 @@ export function JoinWizard({
                     form={buildPayload()}
                     errors={errors}
                     skills={skills}
+                    streets={streets}
                     customInterestInput={customInterestInput}
                     onCustomInterestInputChange={setCustomInterestInput}
                     updateField={updateField}

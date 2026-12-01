@@ -50,9 +50,11 @@ import {
   RegistrationSteps,
   type SkillOption,
 } from "./RegistrationSteps";
+import type { EstateStreetOption } from "@/lib/streets";
 
 export interface RegistrationFlowProps {
   skills: SkillOption[];
+  streets: EstateStreetOption[];
 }
 
 const INITIAL_FORM: ApplicationPayload = {
@@ -97,7 +99,7 @@ function mergeInterests(
   return Array.from(new Set([...selected, ...extra])).slice(0, 20);
 }
 
-export function RegistrationFlow({ skills }: RegistrationFlowProps) {
+export function RegistrationFlow({ skills, streets }: RegistrationFlowProps) {
   const router = useRouter();
   const reduce = useShouldReduceMotion();
   const [step, setStep] = React.useState(1);
@@ -246,7 +248,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
       }
       if (form.street_name.trim().length < 2) {
         nextErrors.street_name =
-          "Please enter your Trademore Estate street name.";
+          "Please select your Trademore Estate street.";
       }
       if (form.house_number.trim().length < 1) {
         nextErrors.house_number = "Please enter your house or plot number.";
@@ -622,6 +624,7 @@ export function RegistrationFlow({ skills }: RegistrationFlowProps) {
                 }}
                 errors={errors}
                 skills={skills}
+                streets={streets}
                 customInterestInput={customInterestInput}
                 onCustomInterestInputChange={setCustomInterestInput}
                 updateField={updateField}

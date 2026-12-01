@@ -38,6 +38,7 @@ export default async function MemberMembershipPage() {
     { data: activeCard },
     { data: statusHistory },
     { data: privateDetails },
+    { data: activeStreets },
   ] = await Promise.all([
     supabase
       .from("membership_applications")
@@ -64,6 +65,12 @@ export default async function MemberMembershipPage() {
       .select("phone, street_name, house_number")
       .eq("user_id", ctx.user.id)
       .maybeSingle(),
+    supabase
+      .from("estate_streets")
+      .select("id, name, sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
   ]);
 
   const membershipStatus = ctx.profile?.membership_status ?? "visitor";
@@ -253,6 +260,7 @@ export default async function MemberMembershipPage() {
               initialPhone={privateDetails?.phone}
               initialStreetName={privateDetails?.street_name}
               initialHouseNumber={privateDetails?.house_number}
+              streets={activeStreets ?? []}
             />
           </CardContent>
         </Card>

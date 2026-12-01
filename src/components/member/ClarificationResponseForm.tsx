@@ -5,13 +5,19 @@ import { Send } from "@/components/icons";
 import { submitClarificationResponseAction } from "@/app/member/membership/actions";
 import { INITIAL_ACTION_STATE } from "./actionTypes";
 import { ActionFeedback } from "./ActionFeedback";
-import { Button, FormField, Input, Textarea } from "@/components/ui";
+import { Button, FormField, Input, Select, Textarea } from "@/components/ui";
+import {
+  buildStreetSelectOptions,
+  matchCanonicalStreetName,
+  type EstateStreetOption,
+} from "@/lib/streets";
 
 export interface ClarificationResponseFormProps {
   applicationId: string;
   initialPhone?: string | null;
   initialStreetName?: string | null;
   initialHouseNumber?: string | null;
+  streets: EstateStreetOption[];
 }
 
 export function ClarificationResponseForm({
@@ -19,10 +25,16 @@ export function ClarificationResponseForm({
   initialPhone,
   initialStreetName,
   initialHouseNumber,
+  streets,
 }: ClarificationResponseFormProps) {
   const [state, formAction, isPending] = useActionState(
     submitClarificationResponseAction,
     INITIAL_ACTION_STATE,
+  );
+  const streetOptions = buildStreetSelectOptions(streets, initialStreetName);
+  const defaultStreetName = matchCanonicalStreetName(
+    streets,
+    initialStreetName,
   );
 
   return (
@@ -53,10 +65,12 @@ export function ClarificationResponseForm({
             defaultValue={initialPhone ?? ""}
           />
         </FormField>
-        <FormField id="clarify_street" label="Street / Phase (if updating)">
-          <Input
+        <FormField id="clarify_street" label="Street (if updating)">
+          <Select
             name="street_name"
-            defaultValue={initialStreetName ?? ""}
+            defaultValue={defaultStreetName}
+            placeholder="Select your street..."
+            options={streetOptions}
           />
         </FormField>
         <FormField id="clarify_house" label="House / Plot No. (if updating)">

@@ -18,6 +18,7 @@ import {
   Store,
   UserCheck,
   UserPlus,
+  Users,
   X,
 } from "@/components/icons";
 import { MobileDrawer } from "./MobileDrawer";
@@ -50,6 +51,7 @@ const DEFAULT_OFFICE_ADDRESS = "Trademore Estate, Ubani, Umuahia, Abia State";
 
 const DESKTOP_LINKS = [
   { href: "/about", label: "About" },
+  { href: "/directory", label: "Members" },
   { href: "/opportunities", label: "Opportunities" },
   { href: "/marketplace", label: "Marketplace" },
   { href: "/events", label: "Events" },
@@ -59,6 +61,7 @@ const DESKTOP_LINKS = [
 const DRAWER_LINKS = [
   { href: "/", label: "Home", Icon: Home },
   { href: "/about", label: "About", Icon: Info },
+  { href: "/directory", label: "Member Directory", Icon: Users },
   { href: "/opportunities", label: "Opportunities", Icon: Briefcase },
   { href: "/marketplace", label: "Marketplace", Icon: Store },
   { href: "/events", label: "Events", Icon: Calendar },
@@ -69,6 +72,7 @@ const DRAWER_LINKS = [
 
 const FOOTER_EXPLORE_LINKS = [
   { href: "/about", label: "About TPYA" },
+  { href: "/directory", label: "Member Directory" },
   { href: "/opportunities", label: "Opportunities" },
   { href: "/marketplace", label: "Marketplace" },
   { href: "/events", label: "Events" },

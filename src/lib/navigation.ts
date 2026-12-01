@@ -47,6 +47,13 @@ export const ADMIN_NAV_ITEMS: AdminNavEntry[] = [
   // Core Operations
   { href: "/admin/overview", label: "Overview", iconName: "dashboard", section: "Core Operations" },
   { href: "/admin/members", label: "Members", iconName: "users", permission: "members.read", section: "Core Operations" },
+  {
+    href: "/admin/streets",
+    label: "Estate Streets",
+    iconName: "map-pin",
+    anyPermission: ["settings.manage", "members.manage_status", "directory.manage"],
+    section: "Core Operations",
+  },
   { href: "/admin/applications", label: "Registrations Log", iconName: "check-square", permission: "applications.review", section: "Core Operations" },
   { href: "/admin/officers", label: "Officers", iconName: "award", anyPermission: ["cms.manage", "roles.manage"], section: "Core Operations" },
   { href: "/admin/roles", label: "Roles & RBAC", iconName: "shield-check", permission: "roles.manage", section: "Core Operations" },

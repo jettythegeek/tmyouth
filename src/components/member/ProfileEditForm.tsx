@@ -28,6 +28,11 @@ import {
   INTEREST_OPTIONS,
   NIGERIAN_STATES,
 } from "@/lib/profile-options";
+import {
+  buildStreetSelectOptions,
+  matchCanonicalStreetName,
+  type EstateStreetOption,
+} from "@/lib/streets";
 
 export interface SkillOption {
   id: string;
@@ -65,6 +70,7 @@ export interface ProfileEditFormProps {
     emergency_contact_phone: string | null;
   } | null;
   skills: SkillOption[];
+  streets: EstateStreetOption[];
   selectedSkillIds: string[];
 }
 
@@ -72,6 +78,7 @@ export function ProfileEditForm({
   profile,
   privateDetails,
   skills,
+  streets,
   selectedSkillIds,
 }: ProfileEditFormProps) {
   const [state, formAction, isPending] = useActionState(
@@ -93,6 +100,15 @@ export function ProfileEditForm({
     }
     return Array.from(groups.entries());
   }, [skills]);
+
+  const streetOptions = React.useMemo(
+    () => buildStreetSelectOptions(streets, privateDetails?.street_name),
+    [streets, privateDetails?.street_name],
+  );
+  const defaultStreetName = matchCanonicalStreetName(
+    streets,
+    privateDetails?.street_name,
+  );
 
   return (
     <form action={formAction} className="space-y-6">
@@ -474,11 +490,12 @@ export function ProfileEditForm({
               label="Trademore Estate Street Name"
               error={state.fieldErrors?.street_name?.[0]}
             >
-              <Input
+              <Select
                 name="street_name"
-                defaultValue={privateDetails?.street_name ?? ""}
-                placeholder="e.g., Jasmine Crescent"
-                autoComplete="address-line1"
+                defaultValue={defaultStreetName}
+                placeholder="Select your street..."
+                options={streetOptions}
+                hasError={Boolean(state.fieldErrors?.street_name?.[0])}
               />
             </FormField>
 

@@ -26,10 +26,10 @@ export function Select({
   return (
     <select
       ref={ref}
-      aria-invalid={hasError ? "true" : props["aria-invalid"]}
+      aria-invalid={hasError ? "true" : (props["aria-invalid"] ?? "false")}
       className={[
         baseControlClasses,
-        "cursor-pointer pr-8",
+        "cursor-pointer pr-8 user-invalid:border-[#b42318] user-invalid:bg-[#fef3f2]",
         hasError ? "border-[#b42318] bg-[#fef3f2]" : "",
         className,
       ]

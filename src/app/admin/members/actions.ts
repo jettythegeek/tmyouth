@@ -93,6 +93,7 @@ export async function updateMemberStatusAction(formData: FormData) {
   revalidatePath("/admin/members");
   revalidatePath(`/admin/members/${parsed.data.user_id}`);
   revalidatePath("/admin/overview");
+  revalidatePath("/directory");
   redirect(
     buildAdminRedirectUrl(returnPath, {
       success: `Member status updated to ${parsed.data.new_status}.`,
@@ -207,6 +208,7 @@ export async function updateMemberDirectoryAction(formData: FormData) {
   revalidatePath("/admin/members");
   revalidatePath(`/admin/members/${parsed.data.user_id}`);
   revalidatePath("/member/directory");
+  revalidatePath("/directory");
   redirect(
     buildAdminRedirectUrl(returnPath, {
       success: "Member directory & profile details updated.",

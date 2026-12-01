@@ -74,7 +74,7 @@ const VALID_ACADEMIC = new Set<ApplicationPayload["academic_level"]>([
 
 export default async function JoinPage() {
   const supabase = await createClient();
-  const [shellData, memberCtx, skillsRes] = await Promise.all([
+  const [shellData, memberCtx, skillsRes, streetsRes] = await Promise.all([
     getPublicShellData(),
     getCurrentMemberContext(),
     supabase
@@ -82,7 +82,15 @@ export default async function JoinPage() {
       .select("id, name, category")
       .order("category", { ascending: true })
       .order("name", { ascending: true }),
+    supabase
+      .from("estate_streets")
+      .select("id, name, sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
   ]);
+
+  const activeStreets = streetsRes.data ?? [];
 
   if (!memberCtx) {
     return (
@@ -105,7 +113,10 @@ export default async function JoinPage() {
               <SparkAccent color="orange" className="size-6" />
             </div>
 
-            <RegistrationFlow skills={skillsRes.data ?? []} />
+            <RegistrationFlow
+              skills={skillsRes.data ?? []}
+              streets={activeStreets}
+            />
           </div>
         </section>
       </PublicShell>
@@ -333,6 +344,7 @@ export default async function JoinPage() {
                     : null
                 }
                 skills={skillsRes.data ?? []}
+                streets={activeStreets}
                 initialData={{
                   full_name:
                     profile?.full_name ||

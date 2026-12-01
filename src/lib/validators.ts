@@ -161,7 +161,7 @@ export const multiStepRegistrationSchema = z.object({
   street_name: z
     .string()
     .trim()
-    .min(2, "Please enter your Trademore Estate street name.")
+    .min(2, "Please select your Trademore Estate street.")
     .max(120),
   house_number: z
     .string()
@@ -242,7 +242,7 @@ export const membershipApplicationSchema = z.object({
   street_name: z
     .string()
     .trim()
-    .min(2, "Please enter your Trademore Estate street name.")
+    .min(2, "Please select your Trademore Estate street.")
     .max(120),
   house_number: z
     .string()

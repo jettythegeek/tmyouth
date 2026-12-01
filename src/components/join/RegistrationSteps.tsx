@@ -33,6 +33,11 @@ import {
   normalizeUsername,
 } from "@/lib/format";
 import { checkUsernameAvailabilityAction, type ApplicationPayload } from "@/app/join/actions";
+import {
+  buildStreetSelectOptions,
+  matchCanonicalStreetName,
+  type EstateStreetOption,
+} from "@/lib/streets";
 
 export interface SkillOption {
   id: string;
@@ -69,6 +74,7 @@ export interface RegistrationStepsProps {
   onPasswordChange?: (value: string) => void;
   errors: Record<string, string>;
   skills: SkillOption[];
+  streets: EstateStreetOption[];
   customInterestInput: string;
   onCustomInterestInputChange: (val: string) => void;
   updateField: <K extends keyof ApplicationPayload>(
@@ -130,6 +136,7 @@ export function RegistrationSteps({
   onPasswordChange,
   errors,
   skills,
+  streets,
   customInterestInput,
   onCustomInterestInputChange,
   updateField,
@@ -158,6 +165,15 @@ export function RegistrationSteps({
     }
     return Array.from(groups.entries());
   }, [skills]);
+
+  const streetOptions = React.useMemo(
+    () => buildStreetSelectOptions(streets, form.street_name),
+    [streets, form.street_name],
+  );
+  const selectedStreetValue = matchCanonicalStreetName(
+    streets,
+    form.street_name,
+  );
 
   const setStatusAndNotify = React.useCallback(
     (
@@ -595,13 +611,12 @@ export function RegistrationSteps({
           required
           error={errors.street_name}
         >
-          <Input
+          <Select
             name="street_name"
-            value={form.street_name}
+            value={selectedStreetValue}
             onChange={(e) => updateField("street_name", e.target.value)}
-            autoComplete="address-line1"
-            placeholder="e.g. Jasmine Crescent / Road 4"
-            enterKeyHint="next"
+            placeholder="Select your street..."
+            options={streetOptions}
             required
             hasError={Boolean(errors.street_name)}
           />

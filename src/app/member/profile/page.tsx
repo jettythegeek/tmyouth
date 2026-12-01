@@ -16,25 +16,35 @@ export default async function MemberProfilePage() {
   const ctx = await requireAuth("/member/profile");
   const supabase = await createClient();
 
-  const [{ data: privateDetails }, { data: allSkills }, { data: mySkills }] =
-    await Promise.all([
-      supabase
-        .from("member_private_details")
-        .select(
-          "email, phone, whatsapp_number, date_of_birth, street_name, house_number, estate_zone, residency_status, emergency_contact_name, emergency_contact_phone",
-        )
-        .eq("user_id", ctx.user.id)
-        .maybeSingle(),
-      supabase
-        .from("skills")
-        .select("id, name, category")
-        .order("category", { ascending: true })
-        .order("name", { ascending: true }),
-      supabase
-        .from("member_skills")
-        .select("skill_id")
-        .eq("user_id", ctx.user.id),
-    ]);
+  const [
+    { data: privateDetails },
+    { data: allSkills },
+    { data: mySkills },
+    { data: activeStreets },
+  ] = await Promise.all([
+    supabase
+      .from("member_private_details")
+      .select(
+        "email, phone, whatsapp_number, date_of_birth, street_name, house_number, estate_zone, residency_status, emergency_contact_name, emergency_contact_phone",
+      )
+      .eq("user_id", ctx.user.id)
+      .maybeSingle(),
+    supabase
+      .from("skills")
+      .select("id, name, category")
+      .order("category", { ascending: true })
+      .order("name", { ascending: true }),
+    supabase
+      .from("member_skills")
+      .select("skill_id")
+      .eq("user_id", ctx.user.id),
+    supabase
+      .from("estate_streets")
+      .select("id, name, sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
+  ]);
 
   const profile = ctx.profile;
 
@@ -103,6 +113,7 @@ export default async function MemberProfilePage() {
               }
         }
         skills={allSkills ?? []}
+        streets={activeStreets ?? []}
         selectedSkillIds={(mySkills ?? []).map((item) => item.skill_id)}
       />
     </div>

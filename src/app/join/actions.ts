@@ -456,6 +456,8 @@ export async function registerAndSubmitApplicationAction(
   const activated = (activationData ?? {}) as { membership_number?: string };
 
   revalidatePath("/join");
+  revalidatePath("/directory");
+  revalidatePath("/member/directory");
   revalidatePath("/member/dashboard");
   revalidatePath("/member/membership");
   revalidatePath("/admin/members");
@@ -855,6 +857,8 @@ export async function submitMembershipApplicationAction(
   const activated = (activationData ?? {}) as { membership_number?: string };
 
   revalidatePath("/join");
+  revalidatePath("/directory");
+  revalidatePath("/member/directory");
   revalidatePath("/member/dashboard");
   revalidatePath("/member/membership");
   revalidatePath("/admin/members");
@@ -881,6 +885,8 @@ export async function activatePendingMembershipAction() {
   const { error } = await supabase.rpc("complete_automatic_membership");
 
   revalidatePath("/join");
+  revalidatePath("/directory");
+  revalidatePath("/member/directory");
   revalidatePath("/member/dashboard");
   revalidatePath("/member/membership");
   revalidatePath("/admin/members");
