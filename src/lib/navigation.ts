@@ -13,26 +13,33 @@ export interface MemberNavEntry extends PortalNavItem {
 }
 
 export const MEMBER_NAV_ITEMS: MemberNavEntry[] = [
-  { href: "/member/dashboard", label: "Dashboard", iconName: "dashboard" },
-  { href: "/member/membership", label: "Membership & Card", iconName: "card" },
-  { href: "/member/profile", label: "My Profile", iconName: "user" },
-  { href: "/member/announcements", label: "Announcements", iconName: "megaphone" },
-  { href: "/member/opportunities", label: "Opportunities", iconName: "briefcase" },
-  { href: "/member/saved-opportunities", label: "Saved Opps", iconName: "award" },
-  { href: "/member/businesses", label: "My Business", iconName: "store" },
-  { href: "/member/listings", label: "Business Listings", iconName: "clipboard" },
-  { href: "/member/messages", label: "Marketplace Messages", iconName: "message" },
-  { href: "/member/events", label: "Events & RSVPs", iconName: "calendar" },
-  { href: "/member/directory", label: "Directory", iconName: "users", featureFlag: "committees" },
-  { href: "/member/committees", label: "Committees", iconName: "building", featureFlag: "committees" },
-  { href: "/member/projects", label: "Community Projects", iconName: "projects", featureFlag: "projects" },
-  { href: "/member/documents", label: "Documents", iconName: "file", featureFlag: "documents" },
-  { href: "/member/payments", label: "Dues & Receipts", iconName: "wallet", featureFlag: "dues_and_finance" },
-  { href: "/member/welfare", label: "Welfare Support", iconName: "community", featureFlag: "welfare_cases" },
-  { href: "/member/polls", label: "Community Polls", iconName: "check-square", featureFlag: "polls" },
-  { href: "/member/feedback", label: "Feedback & Support", iconName: "message" },
-  { href: "/member/notifications", label: "Notifications", iconName: "bell" },
-  { href: "/member/settings", label: "Privacy & Settings", iconName: "settings" },
+  // Core
+  { href: "/member/dashboard", label: "Dashboard", iconName: "dashboard", section: "Core" },
+  { href: "/member/membership", label: "Membership & Card", iconName: "card", section: "Core" },
+  { href: "/member/notifications", label: "Notifications", iconName: "bell", section: "Core" },
+  { href: "/member/announcements", label: "Announcements", iconName: "megaphone", section: "Core" },
+
+  // Community
+  { href: "/member/opportunities", label: "Opportunities", iconName: "briefcase", section: "Community" },
+  { href: "/member/saved-opportunities", label: "Saved Opps", iconName: "award", section: "Community" },
+  { href: "/member/events", label: "Events & RSVPs", iconName: "calendar", section: "Community" },
+  { href: "/member/directory", label: "Directory", iconName: "users", featureFlag: "committees", section: "Community" },
+  { href: "/member/committees", label: "Committees", iconName: "building", featureFlag: "committees", section: "Community" },
+  { href: "/member/projects", label: "Community Projects", iconName: "projects", featureFlag: "projects", section: "Community" },
+  { href: "/member/polls", label: "Community Polls", iconName: "check-square", featureFlag: "polls", section: "Community" },
+
+  // Marketplace
+  { href: "/member/businesses", label: "My Business", iconName: "store", section: "Marketplace" },
+  { href: "/member/listings", label: "Business Listings", iconName: "clipboard", section: "Marketplace" },
+  { href: "/member/messages", label: "Marketplace Messages", iconName: "message", section: "Marketplace" },
+
+  // Account & Governance
+  { href: "/member/profile", label: "My Profile", iconName: "user", section: "Account & Governance" },
+  { href: "/member/documents", label: "Documents", iconName: "file", featureFlag: "documents", section: "Account & Governance" },
+  { href: "/member/payments", label: "Dues & Receipts", iconName: "wallet", featureFlag: "dues_and_finance", section: "Account & Governance" },
+  { href: "/member/welfare", label: "Welfare Support", iconName: "community", featureFlag: "welfare_cases", section: "Account & Governance" },
+  { href: "/member/feedback", label: "Feedback & Support", iconName: "message", section: "Account & Governance" },
+  { href: "/member/settings", label: "Privacy & Settings", iconName: "settings", section: "Account & Governance" },
 ];
 
 export const MEMBER_BOTTOM_TABS: PortalNavItem[] = [

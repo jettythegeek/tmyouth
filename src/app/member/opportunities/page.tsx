@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Briefcase, ExternalLink, MapPin } from "@/components/icons";
+import { Bookmark, Briefcase, ExternalLink, MapPin, Plus, X } from "@/components/icons";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -12,15 +12,14 @@ import { SaveOpportunityButton } from "@/components/member/SaveOpportunityButton
 import { OpportunitySubmitForm } from "@/components/member/OpportunitySubmitForm";
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
   EmptyState,
-  Input,
-  Select,
+  MobileSheetDialog,
+  SearchFilterBar,
   StatusBadge,
   ToastBanner,
   buttonStyles,
@@ -76,77 +75,146 @@ export default async function MemberOpportunitiesPage({
   const canSubmitOpportunity =
     ctx.isVerifiedMember || ctx.permissions.includes("opportunities.moderate");
 
+  const hasFilters = Boolean(categoryFilter || workModeFilter || searchQuery);
+
+  const filterSelects = [
+    {
+      name: "category",
+      label: "Category",
+      value: categoryFilter,
+      options: [
+        { value: "", label: "All Categories" },
+        ...Object.entries(OPPORTUNITY_CATEGORY_LABELS).map(([value, label]) => ({
+          value,
+          label,
+        })),
+      ],
+    },
+    {
+      name: "work_mode",
+      label: "Work Mode",
+      value: workModeFilter,
+      options: [
+        { value: "", label: "All Work Modes" },
+        { value: "onsite", label: "Onsite" },
+        { value: "remote", label: "Remote" },
+        { value: "hybrid", label: "Hybrid" },
+      ],
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6">
       <MemberPageHeader
-        title="Opportunities Hub"
+        title="Opportunities"
         description="Explore verified jobs, internships, scholarships, and grants, or share legitimate opportunities with Trademore youth."
         breadcrumbs={[
           { label: "Dashboard", href: "/member/dashboard" },
           { label: "Opportunities" },
         ]}
         actions={
-          <Link
-            href="/member/saved-opportunities"
-            className={buttonStyles({ variant: "outline", size: "sm" })}
-          >
-            Saved ({savedSet.size})
-          </Link>
+          <>
+            <SearchFilterBar
+              mode="trigger-only"
+              triggerClassName="sm:hidden"
+              action="/member/opportunities"
+              title="Filter Opportunities"
+              searchValue={searchQuery}
+              searchPlaceholder="Search jobs, grants, orgs..."
+              searchLabel="Search opportunities"
+              selects={filterSelects}
+              resetHref="/member/opportunities"
+              submitLabel="Apply"
+            />
+            <Link
+              href="/member/saved-opportunities"
+              aria-label={`Saved opportunities (${savedSet.size})`}
+              className={buttonStyles({
+                variant: "outline",
+                size: "sm",
+                className: "px-2.5 sm:px-3.5",
+              })}
+            >
+              <Bookmark className="size-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Saved</span>
+              {savedSet.size > 0 && (
+                <span className="text-xs font-bold">({savedSet.size})</span>
+              )}
+            </Link>
+            <MobileSheetDialog
+              title="Submit an Opportunity"
+              triggerLabel="Submit an opportunity"
+              triggerContent={
+                <>
+                  <Plus className="size-4 shrink-0" aria-hidden="true" />
+                  <span className="hidden sm:inline">Submit</span>
+                </>
+              }
+              triggerClassName="rounded-full bg-[#D64215] px-3 text-xs font-semibold text-white hover:bg-[#B8350E] sm:px-4 sm:text-sm"
+            >
+              {canSubmitOpportunity ? (
+                <OpportunitySubmitForm />
+              ) : (
+                <ToastBanner
+                  variant="info"
+                  title="Verified Membership Required"
+                  message="Opportunity submissions are enabled once your TPYA membership is verified to keep listings trustworthy."
+                  action={
+                    <Link
+                      href="/member/membership"
+                      className={buttonStyles({ variant: "outline", size: "sm" })}
+                    >
+                      Check Membership Status
+                    </Link>
+                  }
+                />
+              )}
+            </MobileSheetDialog>
+          </>
         }
       />
 
-      {/* Filter Bar */}
-      <form
-        method="get"
-        className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-4"
-      >
-        <Input
-          name="q"
-          defaultValue={searchQuery}
-          placeholder="Search jobs, grants, orgs..."
-          aria-label="Search opportunities"
-          className="sm:col-span-2"
-        />
-        <Select
-          name="category"
-          defaultValue={categoryFilter}
-          aria-label="Filter by category"
-          options={[
-            { value: "", label: "All Categories" },
-            ...Object.entries(OPPORTUNITY_CATEGORY_LABELS).map(
-              ([value, label]) => ({ value, label }),
-            ),
-          ]}
-        />
-        <Select
-          name="work_mode"
-          defaultValue={workModeFilter}
-          aria-label="Filter by work mode"
-          options={[
-            { value: "", label: "All Work Modes" },
-            { value: "onsite", label: "Onsite" },
-            { value: "remote", label: "Remote" },
-            { value: "hybrid", label: "Hybrid" },
-          ]}
-        />
-        <div className="flex flex-col gap-2.5 sm:col-span-4 sm:flex-row sm:flex-wrap sm:items-center">
-          <Button type="submit" size="sm" className="w-full sm:w-auto">
-            Filter Opportunities
-          </Button>
-          {(categoryFilter || workModeFilter || searchQuery) && (
-            <Link
-              href="/member/opportunities"
-              className={buttonStyles({
-                variant: "ghost",
-                size: "sm",
-                className: "w-full sm:w-auto",
-              })}
-            >
-              Reset
-            </Link>
-          )}
+      <SearchFilterBar
+        mode="desktop-inline"
+        action="/member/opportunities"
+        title="Filter opportunities"
+        searchValue={searchQuery}
+        searchPlaceholder="Search jobs, grants, orgs..."
+        searchLabel="Search opportunities"
+        selects={filterSelects}
+        resetHref="/member/opportunities"
+        submitLabel="Filter"
+      />
+
+      {hasFilters && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:hidden">
+          <span className="truncate font-medium text-[#1C4425]">
+            Filtered
+            {[
+              searchQuery ? `"${searchQuery}"` : null,
+              categoryFilter ? OPPORTUNITY_CATEGORY_LABELS[categoryFilter] : null,
+              workModeFilter || null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+              ? `: ${[
+                  searchQuery ? `"${searchQuery}"` : null,
+                  categoryFilter ? OPPORTUNITY_CATEGORY_LABELS[categoryFilter] : null,
+                  workModeFilter || null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}`
+              : ""}
+          </span>
+          <Link
+            href="/member/opportunities"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF1EB] px-2.5 font-semibold text-[#B5340E]"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+            <span>Reset</span>
+          </Link>
         </div>
-      </form>
+      )}
 
       {/* Active Opportunities */}
       {!opportunities || opportunities.length === 0 ? (
@@ -156,12 +224,12 @@ export default async function MemberOpportunitiesPage({
           description="Adjust your filters or check back soon for newly curated youth opportunities."
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2">
           {opportunities.map((opp) => {
             const deadlineClosed = isDeadlinePassed(opp.deadline);
             return (
-              <Card key={opp.id} className="flex flex-col justify-between">
-                <CardHeader>
+              <Card key={opp.id} className="flex flex-col justify-between rounded-2xl">
+                <CardHeader className="pb-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="forest">
                       {OPPORTUNITY_CATEGORY_LABELS[opp.category] ?? opp.category}
@@ -169,11 +237,11 @@ export default async function MemberOpportunitiesPage({
                     <Badge variant="neutral">{opp.work_mode}</Badge>
                     {deadlineClosed && <Badge variant="danger">Deadline Passed</Badge>}
                   </div>
-                  <CardTitle className="pt-1">{opp.title}</CardTitle>
+                  <CardTitle className="pt-1 text-base sm:text-lg">{opp.title}</CardTitle>
                   <CardDescription>{opp.organisation}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-sm text-ink/90 line-clamp-3 leading-relaxed">
+                <CardContent className="space-y-3 pt-2">
+                  <p className="text-xs sm:text-sm text-ink/90 line-clamp-2 leading-relaxed">
                     {opp.description}
                   </p>
 
@@ -190,21 +258,13 @@ export default async function MemberOpportunitiesPage({
                         {opp.deadline ? formatDate(opp.deadline) : "Rolling / Open"}
                       </span>
                     </p>
-                    {opp.source_name && (
-                      <p>
-                        Source:{" "}
-                        <span className="font-medium text-ink">
-                          {opp.source_name}
-                        </span>
-                      </p>
-                    )}
                   </div>
 
-                  <div className="flex flex-col gap-2.5 pt-1 sm:flex-row sm:flex-wrap sm:items-start">
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     <SaveOpportunityButton
                       opportunityId={opp.id}
                       initialSaved={savedSet.has(opp.id)}
-                      className="w-full sm:w-auto"
+                      className="flex-1 sm:flex-none"
                     />
                     {opp.application_url && (
                       <a
@@ -214,7 +274,7 @@ export default async function MemberOpportunitiesPage({
                         className={buttonStyles({
                           variant: "primary",
                           size: "sm",
-                          className: "w-full sm:w-auto",
+                          className: "flex-1 sm:flex-none",
                         })}
                       >
                         <span>Apply</span>
@@ -229,80 +289,45 @@ export default async function MemberOpportunitiesPage({
         </div>
       )}
 
-      {/* Submit an Opportunity */}
-      <Card id="submit-opportunity">
-        <CardHeader>
-          <CardTitle>Submit an Opportunity</CardTitle>
-          <CardDescription>
-            Share verified jobs, grants, scholarships, or training programmes. Submissions enter moderation review before publishing.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {canSubmitOpportunity ? (
-            <OpportunitySubmitForm />
-          ) : (
-            <ToastBanner
-              variant="info"
-              title="Verified Membership Required"
-              message="Opportunity submissions are enabled once your TPYA membership is verified to keep listings trustworthy."
-              action={
-                <Link
-                  href="/member/membership"
-                  className={buttonStyles({ variant: "outline", size: "sm" })}
-                >
-                  Check Membership Status
-                </Link>
-              }
-            />
-          )}
-        </CardContent>
-      </Card>
-
-      {/* My Submitted Opportunities Moderation Tracker */}
-      <Card>
-        <CardHeader>
-          <CardTitle>My Submitted Opportunities</CardTitle>
-          <CardDescription>
-            Track the moderation status of opportunities you have shared.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {!mySubmissions || mySubmissions.length === 0 ? (
-            <EmptyState
-              title="No submitted opportunities yet"
-              description="Opportunities you submit for community moderation will appear here."
-            />
-          ) : (
-            <ul className="space-y-3">
-              {mySubmissions.map((item) => (
-                <li
-                  key={item.id}
-                  className="rounded-xl border border-border bg-canvas p-4 space-y-2"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0 flex-1">
-                      <p className="break-words font-display text-base font-semibold text-ink">
-                        {item.title}
-                      </p>
-                      <p className="text-xs text-muted">
-                        {item.organisation} ·{" "}
-                        {OPPORTUNITY_CATEGORY_LABELS[item.category] ?? item.category} · Submitted{" "}
-                        {formatDate(item.created_at)}
-                      </p>
+      {/* Collapsible My Submitted Opportunities Tracker (only when submissions exist) */}
+      {mySubmissions && mySubmissions.length > 0 && (
+        <Card className="rounded-2xl">
+          <CardContent className="p-4 sm:p-5">
+            <details>
+              <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-display text-sm font-bold text-[#1C4425] sm:text-base">
+                <span>My Submitted Opportunities ({mySubmissions.length})</span>
+              </summary>
+              <ul className="mt-3 space-y-2.5">
+                {mySubmissions.map((item) => (
+                  <li
+                    key={item.id}
+                    className="space-y-2 rounded-xl border border-border bg-canvas p-3.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className="break-words font-display text-sm font-semibold text-ink sm:text-base">
+                          {item.title}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {item.organisation} ·{" "}
+                          {OPPORTUNITY_CATEGORY_LABELS[item.category] ?? item.category} · Submitted{" "}
+                          {formatDate(item.created_at)}
+                        </p>
+                      </div>
+                      <StatusBadge status={item.status} />
                     </div>
-                    <StatusBadge status={item.status} />
-                  </div>
-                  {item.rejection_reason && (
-                    <p className="rounded-lg border border-[#f5b8b8] bg-[#fef2f2] px-3 py-2 text-xs text-[#991b1b]">
-                      Moderator Note: {item.rejection_reason}
-                    </p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
+                    {item.rejection_reason && (
+                      <p className="rounded-lg border border-[#f5b8b8] bg-[#fef2f2] px-3 py-2 text-xs text-[#991b1b]">
+                        Moderator Note: {item.rejection_reason}
+                      </p>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

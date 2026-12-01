@@ -4,24 +4,22 @@ import Link from "next/link";
 import {
   Calendar,
   CalendarDays,
+  ChevronRight,
   Clock,
   List,
   MapPin,
-  Users,
+  Ticket,
 } from "@/components/icons";
 import { EventsCalendarView } from "@/components/events/EventsCalendarView";
 import { PublicShell } from "@/components/layout/PublicShell";
-import { AnimatedHeading, RevealGroup } from "@/components/animate-ui";
 import {
   Badge,
   buttonStyles,
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
   EmptyState,
-  SparkAccent,
   StickerBadge,
 } from "@/components/ui";
 import { EVENT_CATEGORY_LABELS, formatDateTime } from "@/lib/format";
@@ -85,11 +83,11 @@ function EventCard({ event }: { event: EventRow }) {
   return (
     <Card
       interactive
-      className="flex flex-col justify-between overflow-hidden rounded-2xl border-[#DCE7D8] bg-white"
+      className="tpya-stretched-card group flex flex-col justify-between overflow-hidden rounded-2xl border-[#DCE7D8] bg-white"
     >
       <div className="min-w-0">
         {event.cover_image_url && (
-          <div className="h-44 w-full border-b border-[#DCE7D8] bg-[#F1F8E7]">
+          <div className="h-32 w-full border-b border-[#DCE7D8] bg-[#F1F8E7] sm:h-40">
             <img
               src={event.cover_image_url}
               alt={event.title}
@@ -99,7 +97,7 @@ function EventCard({ event }: { event: EventRow }) {
             />
           </div>
         )}
-        <CardHeader className="space-y-2.5">
+        <CardHeader className="space-y-2 pb-0">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
               variant="forest"
@@ -107,83 +105,58 @@ function EventCard({ event }: { event: EventRow }) {
             >
               {categoryLabel}
             </Badge>
-            <Badge variant={event.visibility === "members_only" ? "gold" : "neutral"}>
-              {event.visibility === "members_only" ? "Members Only" : "Public Event"}
-            </Badge>
+            {event.visibility === "members_only" && (
+              <Badge variant="gold">Members Only</Badge>
+            )}
             {isCompleted && <Badge variant="neutral">Completed</Badge>}
             {unconfirmedLabel && (
               <Badge variant="warning">{unconfirmedLabel}</Badge>
             )}
             {event.is_demo && <Badge variant="warning">Sample</Badge>}
           </div>
-          <CardTitle className="break-words text-[#1C4425]">
-            {event.title}
+          <CardTitle className="text-base break-words text-[#1C4425] sm:text-lg">
+            <Link href={`/events/${event.slug}`} className="card-link hover:underline">
+              {event.title}
+            </Link>
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-3.5 pt-3">
-          <p className="line-clamp-3 text-sm leading-relaxed text-muted">
+        <CardContent className="space-y-2.5 pt-2">
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted sm:text-sm">
             {event.description}
           </p>
 
-          <dl className="space-y-2 rounded-xl bg-[#F1F8E7]/70 p-3 text-xs sm:text-sm text-muted">
-            <div className="flex items-start gap-2">
-              <dt className="sr-only">Date and time</dt>
-              <Clock
-                className="mt-0.5 size-4 shrink-0 text-[#B8350E]"
-                aria-hidden="true"
-              />
-              <dd className="min-w-0 break-words font-medium text-[#1C4425]">
-                {formatDateTime(event.start_at, { timeTbd: event.time_tbd })}
-              </dd>
-            </div>
-            <div className="flex items-start gap-2">
-              <dt className="sr-only">Venue</dt>
-              <MapPin
-                className="mt-0.5 size-4 shrink-0 text-[#1C4425]"
-                aria-hidden="true"
-              />
-              <dd className="min-w-0 break-words">
-                {event.venue_tbd
-                  ? event.venue || "Venue & time unconfirmed"
-                  : event.venue || "Trademore Estate, Ubani, Umuahia"}
-              </dd>
-            </div>
-            {event.organiser_name && (
-              <div className="flex items-start gap-2">
-                <dt className="sr-only">Organiser</dt>
-                <Users
-                  className="mt-0.5 size-4 shrink-0 text-[#1C4425]"
+          <div className="flex items-end justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-muted">
+            <div className="min-w-0 space-y-1">
+              <p className="flex items-center gap-1.5 truncate">
+                <Clock
+                  className="size-3.5 shrink-0 text-[#B8350E]"
                   aria-hidden="true"
                 />
-                <dd className="min-w-0 break-words">{event.organiser_name}</dd>
-              </div>
-            )}
-          </dl>
+                <span className="truncate font-medium text-[#1C4425]">
+                  {formatDateTime(event.start_at, { timeTbd: event.time_tbd })}
+                </span>
+              </p>
+              <p className="flex items-center gap-1.5 truncate">
+                <MapPin
+                  className="size-3.5 shrink-0 text-[#1C4425]"
+                  aria-hidden="true"
+                />
+                <span className="truncate">
+                  {event.venue_tbd
+                    ? event.venue || "Venue unconfirmed"
+                    : event.venue || "Trademore Estate, Ubani"}
+                </span>
+              </p>
+            </div>
+
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4.5 shrink-0 text-[#1C4425] transition-transform duration-150 group-hover:translate-x-0.5"
+            />
+          </div>
         </CardContent>
       </div>
-
-      <CardFooter className="pt-1">
-        {isCompleted ? (
-          <Link
-            href={`/events/${event.slug}`}
-            className={buttonStyles({
-              variant: "outline",
-              fullWidth: true,
-              pill: true,
-            })}
-          >
-            View Event Recap
-          </Link>
-        ) : (
-          <Link
-            href={`/events/${event.slug}`}
-            className={`${ORANGE_CTA_CLASSES} w-full`}
-          >
-            Event Details &amp; RSVP
-          </Link>
-        )}
-      </CardFooter>
     </Card>
   );
 }
@@ -231,32 +204,72 @@ export default async function EventsPage({
 
   return (
     <PublicShell {...shellData}>
-      <div className="mx-auto max-w-7xl space-y-6 px-3 py-5 sm:px-6 sm:py-8">
-        {/* Vibrant Color-Blocked Hero Header */}
-        <header className="relative overflow-hidden rounded-3xl bg-[#1C4425] p-5 text-white shadow-sm sm:p-8">
+      <div className="mx-auto max-w-7xl space-y-4 px-3 py-3.5 sm:space-y-6 sm:px-6 sm:py-8">
+        {/* Compact Mobile App Header / Desktop Hero */}
+        <header className="relative overflow-hidden rounded-2xl bg-[#1C4425] px-4 py-3 text-white shadow-xs sm:rounded-3xl sm:p-7">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -top-16 -right-12 size-56 rounded-full bg-[#FEB835]/15 blur-2xl"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-16 left-1/3 size-48 rounded-full bg-[#93D35C]/15 blur-2xl"
+            className="pointer-events-none absolute -top-16 -right-12 hidden size-56 rounded-full bg-[#FEB835]/15 blur-2xl sm:block"
           />
 
-          <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
-            <div className="min-w-0 space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <StickerBadge variant="lime" tilt="left">
-                  Community Calendar
-                </StickerBadge>
+          {/* Mobile 1-Row App Top Bar */}
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-white">
+              Events
+            </h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <div
+                role="group"
+                aria-label="Event view mode"
+                className="inline-flex items-center gap-0.5 rounded-xl border border-white/20 bg-white/10 p-0.5"
+              >
+                <Link
+                  href={buildEventsHref("list", category)}
+                  aria-label="List view"
+                  aria-current={viewMode === "list" ? "page" : undefined}
+                  className={[
+                    "inline-flex size-10 items-center justify-center rounded-lg transition-colors",
+                    viewMode === "list"
+                      ? "bg-[#D64215] text-white"
+                      : "text-white/80 hover:bg-white/10",
+                  ].join(" ")}
+                >
+                  <List className="size-4.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href={buildEventsHref("calendar", category)}
+                  aria-label="Calendar view"
+                  aria-current={viewMode === "calendar" ? "page" : undefined}
+                  className={[
+                    "inline-flex size-10 items-center justify-center rounded-lg transition-colors",
+                    viewMode === "calendar"
+                      ? "bg-[#D64215] text-white"
+                      : "text-white/80 hover:bg-white/10",
+                  ].join(" ")}
+                >
+                  <CalendarDays className="size-4.5" aria-hidden="true" />
+                </Link>
               </div>
+              <Link
+                href="/member/events"
+                aria-label="My RSVPs and passes"
+                className="inline-flex size-11 items-center justify-center rounded-xl bg-white/12 border border-white/20 text-white transition-colors hover:bg-white/20 focus-visible:outline-white"
+              >
+                <Ticket className="size-5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
 
-              <div className="flex items-start gap-2">
-                <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-                  <AnimatedHeading text="Events & Activities" />
-                </h1>
-                <SparkAccent color="yellow" className="-mt-1 size-6 sm:size-7" />
-              </div>
+          {/* Desktop Hero */}
+          <div className="relative hidden gap-6 sm:grid lg:grid-cols-[1fr_auto] lg:items-center">
+            <div className="min-w-0 space-y-3">
+              <StickerBadge variant="lime" tilt="left">
+                Community Calendar
+              </StickerBadge>
+
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-white lg:text-4xl">
+                Events &amp; Activities
+              </h1>
 
               <p className="max-w-2xl font-sans text-sm leading-relaxed text-[#E5F0D5] sm:text-base">
                 Assemblies, sanitation days, sports tournaments, empowerment workshops,
@@ -267,35 +280,33 @@ export default async function EventsPage({
                 <div
                   role="group"
                   aria-label="Event view mode"
-                  className="grid w-full grid-cols-2 gap-1 rounded-full border border-white/20 bg-white/10 p-1 sm:inline-flex sm:w-auto sm:shrink-0"
+                  className="inline-flex shrink-0 gap-1 rounded-full border border-white/20 bg-white/10 p-1"
                 >
                   <Link
                     href={buildEventsHref("list", category)}
                     aria-current={viewMode === "list" ? "page" : undefined}
                     className={[
-                      "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-2 sm:px-4 sm:text-sm",
+                      "inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
                       viewMode === "list"
                         ? "bg-[#D64215] text-white shadow-xs"
                         : "text-white hover:bg-white/15",
                     ].join(" ")}
                   >
                     <List className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">List</span>
-                    <span className="hidden sm:inline">View</span>
+                    <span>List View</span>
                   </Link>
                   <Link
                     href={buildEventsHref("calendar", category)}
                     aria-current={viewMode === "calendar" ? "page" : undefined}
                     className={[
-                      "inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-2 sm:px-4 sm:text-sm",
+                      "inline-flex min-h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
                       viewMode === "calendar"
                         ? "bg-[#D64215] text-white shadow-xs"
                         : "text-white hover:bg-white/15",
                     ].join(" ")}
                   >
                     <CalendarDays className="size-4 shrink-0" aria-hidden="true" />
-                    <span className="truncate">Calendar</span>
-                    <span className="hidden sm:inline">View</span>
+                    <span>Calendar View</span>
                   </Link>
                 </div>
 
@@ -304,7 +315,6 @@ export default async function EventsPage({
                   className={buttonStyles({
                     variant: "white",
                     pill: true,
-                    className: "w-full sm:w-auto",
                   })}
                 >
                   <Calendar className="size-4 shrink-0" aria-hidden="true" />
@@ -314,7 +324,7 @@ export default async function EventsPage({
             </div>
 
             <div className="hidden lg:block">
-              <div className="w-52 overflow-hidden rounded-2xl border border-white/15 bg-[#F1F8E7] p-2 shadow-sm">
+              <div className="w-48 overflow-hidden rounded-2xl border border-white/15 bg-[#F1F8E7] p-2 shadow-sm">
                 <Image
                   src="/illustrations/hub-events.jpg"
                   alt=""
@@ -331,19 +341,19 @@ export default async function EventsPage({
         <nav aria-label="Event categories" className="min-w-0">
           <div
             data-nowrap="true"
-            className="-mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto snap-x snap-mandatory px-3 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+            className="-mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto snap-x snap-mandatory px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
           >
             <Link
               href={buildEventsHref(viewMode, "")}
               aria-current={!category ? "page" : undefined}
               className={[
-                "snap-start shrink-0 inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                "snap-start shrink-0 inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-11 sm:px-4 sm:text-sm",
                 !category
                   ? "border-[#D64215] bg-[#D64215] text-white shadow-xs"
                   : "border-[#DCE7D8] bg-white text-[#1C4425] hover:bg-[#F1F8E7]",
               ].join(" ")}
             >
-              All Events
+              All
             </Link>
             {Object.entries(EVENT_CATEGORY_LABELS).map(([key, label]) => {
               const active = category === key;
@@ -353,7 +363,7 @@ export default async function EventsPage({
                   href={buildEventsHref(viewMode, key)}
                   aria-current={active ? "page" : undefined}
                   className={[
-                    "snap-start shrink-0 inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                    "snap-start shrink-0 inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-11 sm:px-4 sm:text-sm",
                     active
                       ? "border-[#D64215] bg-[#D64215] text-white shadow-xs"
                       : "border-[#DCE7D8] bg-white text-[#1C4425] hover:bg-[#F1F8E7]",
@@ -380,7 +390,7 @@ export default async function EventsPage({
                 alt=""
                 width={480}
                 height={360}
-                className="mb-5 h-auto w-full max-w-[210px] rounded-2xl object-contain shadow-xs"
+                className="mb-5 h-auto w-full max-w-[180px] rounded-2xl object-contain shadow-xs"
               />
               <h2 className="font-display text-lg font-bold text-[#1C4425] sm:text-xl">
                 No upcoming events published yet
@@ -392,20 +402,13 @@ export default async function EventsPage({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#F2C7B8] bg-[#FFF4EE]/70 px-5 py-10 text-center sm:px-8 sm:py-12">
-              <Image
-                src="/illustrations/empty-governance.jpg"
-                alt=""
-                width={480}
-                height={360}
-                className="mb-5 h-auto w-full max-w-[190px] rounded-2xl object-contain shadow-xs"
-              />
               <h2 className="font-display text-lg font-bold text-[#1C4425] sm:text-xl">
                 No events found in this category
               </h2>
               <p className="mt-1.5 max-w-md font-sans text-sm leading-relaxed text-muted">
                 Switch back to All Events to view the full TPYA community calendar.
               </p>
-              <div className="mt-6">
+              <div className="mt-5">
                 <Link
                   href={buildEventsHref(viewMode, "")}
                   className={ORANGE_CTA_CLASSES}
@@ -436,70 +439,45 @@ export default async function EventsPage({
             initialMonthIndex={initialMonthIndex}
           />
         ) : (
-          <div className="space-y-8">
-            <section aria-labelledby="upcoming-events-heading" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="upcoming-events-heading"
-                  className="font-display text-xl font-bold text-[#1C4425]"
-                >
-                  Upcoming Events
-                </h2>
-                <p
-                  role="status"
-                  className="rounded-full bg-[#E5F0D5] px-3 py-1 text-xs font-bold text-[#1C4425]"
-                >
-                  {upcomingEvents.length}{" "}
-                  {upcomingEvents.length === 1 ? "event" : "events"}
-                </p>
-              </div>
+          <div className="space-y-6">
+            <section aria-labelledby="upcoming-events-heading" className="space-y-3">
+              <h2
+                id="upcoming-events-heading"
+                className="font-display text-lg font-bold text-[#1C4425] sm:text-xl"
+              >
+                Upcoming Events
+              </h2>
 
               {upcomingEvents.length === 0 ? (
-                <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#F2C7B8] bg-[#FFF4EE]/70 px-5 py-8 text-center">
-                  <Image
-                    src="/illustrations/empty-governance.jpg"
-                    alt=""
-                    width={480}
-                    height={360}
-                    className="mb-4 h-auto w-full max-w-[160px] rounded-2xl object-contain"
-                  />
-                  <h3 className="font-display text-base font-bold text-[#1C4425]">
+                <div className="rounded-2xl border border-dashed border-[#F2C7B8] bg-[#FFF4EE]/70 px-5 py-6 text-center">
+                  <p className="font-display text-base font-bold text-[#1C4425]">
                     No upcoming events in this filter
-                  </h3>
-                  <p className="mt-1 max-w-md font-sans text-sm text-muted">
+                  </p>
+                  <p className="mt-1 font-sans text-xs text-muted sm:text-sm">
                     Review past events below or switch categories.
                   </p>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  <RevealGroup holdDelay={55}>
-                    {upcomingEvents.map((ev) => (
-                      <EventCard key={ev.id} event={ev} />
-                    ))}
-                  </RevealGroup>
+                <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {upcomingEvents.map((ev) => (
+                    <EventCard key={ev.id} event={ev} />
+                  ))}
                 </div>
               )}
             </section>
 
             {pastEvents.length > 0 && (
-              <section aria-labelledby="past-events-heading" className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2
-                    id="past-events-heading"
-                    className="font-display text-xl font-bold text-[#1C4425]"
-                  >
-                    Past &amp; Completed Events
-                  </h2>
-                  <span className="rounded-full bg-[#F1F8E7] px-3 py-1 text-xs font-bold text-muted">
-                    {pastEvents.length}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  <RevealGroup holdDelay={55}>
-                    {pastEvents.map((ev) => (
-                      <EventCard key={ev.id} event={ev} />
-                    ))}
-                  </RevealGroup>
+              <section aria-labelledby="past-events-heading" className="space-y-3">
+                <h2
+                  id="past-events-heading"
+                  className="font-display text-lg font-bold text-[#1C4425] sm:text-xl"
+                >
+                  Past Events
+                </h2>
+                <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+                  {pastEvents.map((ev) => (
+                    <EventCard key={ev.id} event={ev} />
+                  ))}
                 </div>
               </section>
             )}

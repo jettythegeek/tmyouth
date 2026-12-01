@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { requireAuth } from "@/lib/auth";
+import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createClient } from "@/lib/supabase/server";
 import { MEMBER_BOTTOM_TABS, MEMBER_NAV_ITEMS } from "@/lib/navigation";
 import { PortalShell, type PortalNavItem } from "@/components/layout/PortalShell";
@@ -46,29 +47,23 @@ export default async function MemberLayout({
         : String(unreadMsgCount)
       : undefined;
 
-  // Keep feature-flagged items visible so members see the honest FeatureGateNotice when clicked
-  const navItems: PortalNavItem[] = MEMBER_NAV_ITEMS.map((item) => {
-    if (item.href === "/member/notifications" && unreadBadge) {
-      return {
-        href: item.href,
-        label: item.label,
-        iconName: item.iconName,
-        badge: unreadBadge,
-      };
-    }
-    if (item.href === "/member/messages" && unreadMessagesBadge) {
-      return {
-        href: item.href,
-        label: item.label,
-        iconName: item.iconName,
-        badge: unreadMessagesBadge,
-      };
-    }
-    return {
+  // Filter out disabled feature-flagged items and preserve section grouping
+  const navItems: PortalNavItem[] = MEMBER_NAV_ITEMS.filter(
+    (item) => !item.featureFlag || isFeatureEnabled(ctx.featureFlags, item.featureFlag),
+  ).map((item) => {
+    const base: PortalNavItem = {
       href: item.href,
       label: item.label,
       iconName: item.iconName,
+      section: item.section,
     };
+    if (item.href === "/member/notifications" && unreadBadge) {
+      return { ...base, badge: unreadBadge };
+    }
+    if (item.href === "/member/messages" && unreadMessagesBadge) {
+      return { ...base, badge: unreadMessagesBadge };
+    }
+    return base;
   });
 
   const bottomTabItems: PortalNavItem[] = MEMBER_BOTTOM_TABS.map((item) => {

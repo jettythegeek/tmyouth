@@ -2,30 +2,25 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import {
+  ChevronRight,
   Clock,
   MapPin,
-  PhoneCall,
+  Plus,
   PlusCircle,
-  Search,
-  ShieldCheck,
   Sparkles,
   Store,
+  X,
 } from "@/components/icons";
 import { PublicShell } from "@/components/layout/PublicShell";
-import { AnimatedHeading, RevealGroup } from "@/components/animate-ui";
 import {
   Badge,
-  Button,
   buttonStyles,
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
   EmptyState,
-  FormField,
-  Input,
-  SparkAccent,
+  SearchFilterBar,
   StickerBadge,
 } from "@/components/ui";
 import { BUSINESS_CATEGORY_LABELS } from "@/lib/format";
@@ -68,14 +63,14 @@ function BusinessCard({ business }: { business: BusinessRow }) {
     <Card
       interactive
       className={[
-        "flex flex-col justify-between overflow-hidden rounded-2xl bg-white",
+        "tpya-stretched-card group flex flex-col justify-between overflow-hidden rounded-2xl bg-white",
         business.is_featured
           ? "border-[#FEB835] ring-1 ring-[#FEB835]/35"
           : "border-[#DCE7D8]",
       ].join(" ")}
     >
       <div className="min-w-0">
-        <div className="relative h-40 w-full overflow-hidden border-b border-[#DCE7D8] bg-[#F1F8E7]">
+        <div className="relative h-32 w-full overflow-hidden border-b border-[#DCE7D8] bg-[#F1F8E7] sm:h-40">
           {business.cover_url ? (
             <img
               src={business.cover_url}
@@ -86,7 +81,7 @@ function BusinessCard({ business }: { business: BusinessRow }) {
             />
           ) : (
             <div className="flex h-full w-full items-center justify-between bg-gradient-to-br from-[#F1F8E7] via-[#E5F0D5] to-[#FFF4EE] px-5">
-              <div className="flex size-14 items-center justify-center rounded-2xl border border-[#DCE7D8] bg-white font-display text-lg font-extrabold text-[#1C4425] shadow-xs">
+              <div className="flex size-12 items-center justify-center rounded-2xl border border-[#DCE7D8] bg-white font-display text-base font-extrabold text-[#1C4425] shadow-xs sm:size-14 sm:text-lg">
                 {business.logo_url ? (
                   <img
                     src={business.logo_url}
@@ -99,12 +94,12 @@ function BusinessCard({ business }: { business: BusinessRow }) {
                   <span aria-hidden="true">{getInitials(business.name)}</span>
                 )}
               </div>
-              <Store className="size-11 text-[#1C4425]/15" aria-hidden="true" />
+              <Store className="size-10 text-[#1C4425]/15" aria-hidden="true" />
             </div>
           )}
 
           {business.cover_url && business.logo_url && (
-            <div className="absolute bottom-2.5 left-3 size-12 overflow-hidden rounded-xl border-2 border-white bg-white shadow-sm">
+            <div className="absolute bottom-2 left-3 size-11 overflow-hidden rounded-xl border-2 border-white bg-white shadow-sm sm:size-12">
               <img
                 src={business.logo_url}
                 alt={`${business.name} logo`}
@@ -116,17 +111,13 @@ function BusinessCard({ business }: { business: BusinessRow }) {
           )}
         </div>
 
-        <CardHeader className="space-y-2.5 pt-4 sm:pt-5">
+        <CardHeader className="space-y-2 pt-3.5 pb-0 sm:pt-4">
           <div className="flex flex-wrap items-center gap-1.5">
             <Badge
               variant="forest"
               className="border-[#CFE4B8] bg-[#E5F0D5] text-[#1C4425]"
             >
               {categoryLabel}
-            </Badge>
-            <Badge variant="success">
-              <ShieldCheck className="size-3" aria-hidden="true" />
-              <span>Verified Member</span>
             </Badge>
             {business.is_featured && (
               <Badge
@@ -139,60 +130,50 @@ function BusinessCard({ business }: { business: BusinessRow }) {
             )}
             {business.is_demo && <Badge variant="warning">Sample</Badge>}
           </div>
-          <CardTitle className="break-words text-[#1C4425]">
-            {business.name}
+          <CardTitle className="text-base break-words text-[#1C4425] sm:text-lg">
+            <Link
+              href={`/marketplace/${business.slug}`}
+              className="card-link hover:underline"
+            >
+              {business.name}
+            </Link>
           </CardTitle>
         </CardHeader>
 
-        <CardContent className="space-y-3.5 pt-3">
-          <p className="line-clamp-3 text-sm leading-relaxed text-muted">
+        <CardContent className="space-y-2.5 pt-2">
+          <p className="line-clamp-2 text-xs leading-relaxed text-muted sm:text-sm">
             {business.description}
           </p>
 
-          <dl className="space-y-2 rounded-xl bg-[#F1F8E7]/70 p-3 text-xs sm:text-sm text-muted">
-            <div className="flex items-start gap-2">
-              <dt className="sr-only">Service area</dt>
-              <MapPin
-                className="mt-0.5 size-4 shrink-0 text-[#1C4425]"
-                aria-hidden="true"
-              />
-              <dd className="min-w-0 break-words font-medium text-[#1C4425]">
-                {business.service_area || "Trademore Estate, Ubani, Umuahia"}
-              </dd>
-            </div>
-            {business.opening_hours && (
-              <div className="flex items-start gap-2">
-                <dt className="sr-only">Opening hours</dt>
-                <Clock
-                  className="mt-0.5 size-4 shrink-0 text-[#1C4425]"
+          <div className="flex items-end justify-between gap-2 border-t border-border/70 pt-2.5 text-xs text-muted">
+            <div className="min-w-0 space-y-1">
+              <p className="flex items-center gap-1.5 truncate">
+                <MapPin
+                  className="size-3.5 shrink-0 text-[#1C4425]"
                   aria-hidden="true"
                 />
-                <dd className="min-w-0 break-words">{business.opening_hours}</dd>
-              </div>
-            )}
-            {business.contact_consent_given && (
-              <div className="flex items-start gap-2 text-[#B8350E]">
-                <dt className="sr-only">Contact availability</dt>
-                <PhoneCall className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                <dd className="font-semibold">Direct contact available</dd>
-              </div>
-            )}
-          </dl>
+                <span className="truncate font-medium text-[#1C4425]">
+                  {business.service_area || "Trademore Estate, Ubani"}
+                </span>
+              </p>
+              {business.opening_hours && (
+                <p className="flex items-center gap-1.5 truncate">
+                  <Clock
+                    className="size-3.5 shrink-0 text-[#1C4425]"
+                    aria-hidden="true"
+                  />
+                  <span className="truncate">{business.opening_hours}</span>
+                </p>
+              )}
+            </div>
+
+            <ChevronRight
+              aria-hidden="true"
+              className="size-4.5 shrink-0 text-[#1C4425] transition-transform duration-150 group-hover:translate-x-0.5"
+            />
+          </div>
         </CardContent>
       </div>
-
-      <CardFooter className="pt-1">
-        <Link
-          href={`/marketplace/${business.slug}`}
-          className={
-            business.is_featured
-              ? `${ORANGE_CTA_CLASSES} w-full`
-              : buttonStyles({ variant: "primary", fullWidth: true, pill: true })
-          }
-        >
-          View Business &amp; Catalogue
-        </Link>
-      </CardFooter>
     </Card>
   );
 }
@@ -235,7 +216,6 @@ export default async function MarketplacePage({
 
   const { data: businesses, error } = await bizQuery;
   const allBusinesses = businesses ?? [];
-  const featuredBusinesses = allBusinesses.filter((b) => b.is_featured);
   const hasActiveFilters = Boolean(q || category);
 
   const buildCategoryHref = (catKey: string) => {
@@ -246,29 +226,55 @@ export default async function MarketplacePage({
     return qs ? `/marketplace?${qs}` : "/marketplace";
   };
 
+  const resetHref = category ? `/marketplace?category=${category}` : "/marketplace";
+
   return (
     <PublicShell {...shellData}>
-      <div className="mx-auto max-w-7xl space-y-6 px-3 py-5 sm:px-6 sm:py-8">
-        {/* Vibrant Color-Blocked Hero Header */}
-        <header className="relative overflow-hidden rounded-3xl border border-[#DCE7D8] bg-gradient-to-br from-[#F1F8E7] via-[#E5F0D5] to-[#FFF4EE] p-5 sm:p-8">
-          <div className="relative grid gap-6 lg:grid-cols-[1fr_auto] lg:items-center">
-            <div className="min-w-0 space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <StickerBadge
-                  variant="orange"
-                  tilt="left"
-                  className="bg-[#D64215] text-white"
-                >
-                  Buy Youth Local
-                </StickerBadge>
-              </div>
+      <div className="mx-auto max-w-7xl space-y-4 px-3 py-3.5 sm:space-y-6 sm:px-6 sm:py-8">
+        {/* Compact Mobile App Header / Desktop Hero */}
+        <header className="relative overflow-hidden rounded-2xl border border-[#DCE7D8] bg-gradient-to-br from-[#F1F8E7] via-[#E5F0D5] to-[#FFF4EE] px-4 py-3 sm:rounded-3xl sm:p-7">
+          {/* Mobile 1-Row App Top Bar */}
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-[#1C4425]">
+              Marketplace
+            </h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <SearchFilterBar
+                mode="trigger-only"
+                triggerVariant="light"
+                action="/marketplace"
+                title="Search Marketplace"
+                searchValue={q}
+                searchPlaceholder="Business name, tailoring, catering..."
+                searchLabel="Search businesses or services"
+                hiddenFields={category ? [{ name: "category", value: category }] : []}
+                resetHref={resetHref}
+                submitLabel="Search"
+              />
+              <Link
+                href="/member/businesses"
+                aria-label="List your business"
+                className="inline-flex size-11 items-center justify-center rounded-xl bg-[#D64215] text-white transition-colors hover:bg-[#B8350E] focus-visible:outline-[#1C4425]"
+              >
+                <Plus className="size-5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
 
-              <div className="flex items-start gap-2">
-                <h1 className="font-display text-2xl font-extrabold tracking-tight text-[#1C4425] sm:text-4xl">
-                  <AnimatedHeading text="Youth Marketplace" />
-                </h1>
-                <SparkAccent color="orange" className="-mt-1 size-6 sm:size-7" />
-              </div>
+          {/* Desktop Hero */}
+          <div className="relative hidden gap-6 sm:grid lg:grid-cols-[1fr_auto] lg:items-center">
+            <div className="min-w-0 space-y-3">
+              <StickerBadge
+                variant="orange"
+                tilt="left"
+                className="bg-[#D64215] text-white"
+              >
+                Buy Youth Local
+              </StickerBadge>
+
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1C4425] lg:text-4xl">
+                Youth Marketplace
+              </h1>
 
               <p className="max-w-2xl font-sans text-sm leading-relaxed text-[#385346] sm:text-base">
                 Support verified youth entrepreneurs, artisans, and service providers
@@ -276,10 +282,7 @@ export default async function MarketplacePage({
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  href="/member/businesses"
-                  className={`${ORANGE_CTA_CLASSES} w-full sm:w-auto`}
-                >
+                <Link href="/member/businesses" className={ORANGE_CTA_CLASSES}>
                   <PlusCircle className="size-4 shrink-0" aria-hidden="true" />
                   <span>List Your Business</span>
                 </Link>
@@ -287,7 +290,7 @@ export default async function MarketplacePage({
             </div>
 
             <div className="hidden lg:block">
-              <div className="w-52 overflow-hidden rounded-2xl border border-[#DCE7D8] bg-white p-2 shadow-sm">
+              <div className="w-48 overflow-hidden rounded-2xl border border-[#DCE7D8] bg-white p-2 shadow-sm">
                 <Image
                   src="/illustrations/hub-marketplace.jpg"
                   alt=""
@@ -300,71 +303,35 @@ export default async function MarketplacePage({
           </div>
         </header>
 
-        <div className="space-y-4">
-          <search aria-label="Search marketplace businesses">
-            <form
-              method="GET"
-              action="/marketplace"
-              className="flex flex-col gap-3 rounded-2xl border border-[#DCE7D8] bg-white p-4 sm:flex-row sm:items-end sm:p-5"
-            >
-              {category && <input type="hidden" name="category" value={category} />}
-              <div className="min-w-0 flex-1">
-                <FormField id="mkt-q" label="Search businesses or services">
-                  <Input
-                    id="mkt-q"
-                    name="q"
-                    type="search"
-                    defaultValue={q}
-                    placeholder="Business name, tailoring, catering, repairs..."
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    enterKeyHint="search"
-                  />
-                </FormField>
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2.5">
-                <Button
-                  type="submit"
-                  variant="primary"
-                  pill
-                  className="w-full sm:w-auto"
-                >
-                  <Search className="size-4 shrink-0" aria-hidden="true" />
-                  <span>Search</span>
-                </Button>
-                {hasActiveFilters && (
-                  <Link
-                    href="/marketplace"
-                    className={buttonStyles({
-                      variant: "outline",
-                      pill: true,
-                      className: "w-full sm:w-auto",
-                    })}
-                  >
-                    Clear
-                  </Link>
-                )}
-              </div>
-            </form>
-          </search>
+        <div className="space-y-3 sm:space-y-4">
+          <SearchFilterBar
+            mode="desktop-inline"
+            action="/marketplace"
+            title="Search marketplace businesses"
+            searchValue={q}
+            searchPlaceholder="Business name, tailoring, catering, repairs..."
+            searchLabel="Search businesses or services"
+            hiddenFields={category ? [{ name: "category", value: category }] : []}
+            resetHref={resetHref}
+            submitLabel="Search"
+          />
 
           <nav aria-label="Business categories" className="min-w-0">
             <div
               data-nowrap="true"
-              className="-mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto snap-x snap-mandatory px-3 pb-1.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
+              className="-mx-3 flex flex-nowrap items-center gap-2 overflow-x-auto snap-x snap-mandatory px-3 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:px-0"
             >
               <Link
                 href={buildCategoryHref("")}
                 aria-current={!category ? "page" : undefined}
                 className={[
-                  "snap-start shrink-0 inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                  "snap-start shrink-0 inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-11 sm:px-4 sm:text-sm",
                   !category
                     ? "border-[#D64215] bg-[#D64215] text-white shadow-xs"
                     : "border-[#DCE7D8] bg-white text-[#1C4425] hover:bg-[#F1F8E7]",
                 ].join(" ")}
               >
-                All Categories
+                All
               </Link>
               {Object.entries(BUSINESS_CATEGORY_LABELS).map(([key, label]) => {
                 const active = category === key;
@@ -374,7 +341,7 @@ export default async function MarketplacePage({
                     href={buildCategoryHref(key)}
                     aria-current={active ? "page" : undefined}
                     className={[
-                      "snap-start shrink-0 inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold whitespace-nowrap transition-colors",
+                      "snap-start shrink-0 inline-flex min-h-10 items-center rounded-full border px-3.5 text-xs font-semibold whitespace-nowrap transition-colors sm:min-h-11 sm:px-4 sm:text-sm",
                       active
                         ? "border-[#D64215] bg-[#D64215] text-white shadow-xs"
                         : "border-[#DCE7D8] bg-white text-[#1C4425] hover:bg-[#F1F8E7]",
@@ -386,6 +353,21 @@ export default async function MarketplacePage({
               })}
             </div>
           </nav>
+
+          {q && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE7D8] bg-white px-3 py-2 text-xs sm:hidden">
+              <span className="truncate font-medium text-[#1C4425]">
+                Search: &ldquo;{q}&rdquo;
+              </span>
+              <Link
+                href={resetHref}
+                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF1EB] px-2.5 font-semibold text-[#B5340E]"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+                <span>Clear</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {error ? (
@@ -402,7 +384,7 @@ export default async function MarketplacePage({
                 alt=""
                 width={480}
                 height={360}
-                className="mb-5 h-auto w-full max-w-[210px] rounded-2xl object-contain shadow-xs"
+                className="mb-5 h-auto w-full max-w-[180px] rounded-2xl object-contain shadow-xs"
               />
               <h2 className="font-display text-lg font-bold text-[#1C4425] sm:text-xl">
                 No youth businesses published yet
@@ -411,7 +393,7 @@ export default async function MarketplacePage({
                 Verified TPYA members can register and publish their business profile and
                 service catalogue for Trademore Estate, Ubani, Umuahia residents.
               </p>
-              <div className="mt-6 flex flex-wrap justify-center gap-3">
+              <div className="mt-5 flex flex-wrap justify-center gap-3">
                 <Link href="/member/businesses" className={ORANGE_CTA_CLASSES}>
                   <PlusCircle className="size-4 shrink-0" aria-hidden="true" />
                   <span>List Your Business</span>
@@ -420,13 +402,6 @@ export default async function MarketplacePage({
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-[#F2C7B8] bg-[#FFF4EE]/70 px-5 py-10 text-center sm:px-8 sm:py-12">
-              <Image
-                src="/illustrations/empty-governance.jpg"
-                alt=""
-                width={480}
-                height={360}
-                className="mb-5 h-auto w-full max-w-[190px] rounded-2xl object-contain shadow-xs"
-              />
               <h2 className="font-display text-lg font-bold text-[#1C4425] sm:text-xl">
                 No businesses match your search
               </h2>
@@ -434,7 +409,7 @@ export default async function MarketplacePage({
                 Try clearing your search keyword or switching to another business
                 category.
               </p>
-              <div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
+              <div className="mt-5 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
                 <Link
                   href="/marketplace"
                   className={buttonStyles({
@@ -456,55 +431,10 @@ export default async function MarketplacePage({
             </div>
           )
         ) : (
-          <div className="space-y-8">
-            {featuredBusinesses.length > 0 && (
-              <section aria-labelledby="featured-businesses-heading" className="space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2
-                    id="featured-businesses-heading"
-                    className="flex items-center gap-2 font-display text-xl font-bold text-[#1C4425]"
-                  >
-                    <Sparkles className="size-5 text-[#D64215]" aria-hidden="true" />
-                    <span>Featured Youth Businesses</span>
-                  </h2>
-                  <span className="rounded-full bg-[#FFF4D6] px-3 py-1 text-xs font-bold text-[#6D4E0E]">
-                    {featuredBusinesses.length}{" "}
-                    {featuredBusinesses.length === 1 ? "business" : "businesses"}
-                  </span>
-                </div>
-                <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-                  <RevealGroup holdDelay={55}>
-                    {featuredBusinesses.map((biz) => (
-                      <BusinessCard key={`featured-${biz.id}`} business={biz} />
-                    ))}
-                  </RevealGroup>
-                </div>
-              </section>
-            )}
-
-            <section aria-labelledby="all-businesses-heading" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id="all-businesses-heading"
-                  className="font-display text-xl font-bold text-[#1C4425]"
-                >
-                  {category
-                    ? BUSINESS_CATEGORY_LABELS[category]
-                    : "All Published Businesses"}
-                </h2>
-                <p role="status" className="text-sm font-semibold text-muted">
-                  {allBusinesses.length}{" "}
-                  {allBusinesses.length === 1 ? "business" : "businesses"}
-                </p>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:gap-5 md:grid-cols-2 lg:grid-cols-3">
-                <RevealGroup holdDelay={55}>
-                  {allBusinesses.map((biz) => (
-                    <BusinessCard key={biz.id} business={biz} />
-                  ))}
-                </RevealGroup>
-              </div>
-            </section>
+          <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {allBusinesses.map((biz) => (
+              <BusinessCard key={biz.id} business={biz} />
+            ))}
           </div>
         )}
       </div>

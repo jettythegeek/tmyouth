@@ -1,18 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { Search, ShieldCheck, UserPlus, Users } from "@/components/icons";
+import { ShieldCheck, UserPlus, Users, X } from "@/components/icons";
 import { PublicShell } from "@/components/layout/PublicShell";
-import { AnimatedHeading, RevealGroup } from "@/components/animate-ui";
 import { MemberDirectoryCard } from "@/components/directory/MemberDirectoryCard";
 import {
-  Badge,
-  Button,
   EmptyState,
   FeatureGateNotice,
-  Input,
-  Select,
-  SparkAccent,
+  SearchFilterBar,
   StickerBadge,
   buttonStyles,
 } from "@/components/ui";
@@ -45,16 +40,18 @@ export default async function PublicDirectoryPage({
   if (!isFeatureEnabled(settings.feature_flags, "committees")) {
     return (
       <PublicShell {...shellData}>
-        <section className="relative overflow-hidden bg-[#1C4425] py-10 text-white sm:py-14">
+        <section className="relative overflow-hidden bg-[#1C4425] py-5 text-white sm:py-12">
           <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-            <div className="max-w-2xl space-y-3">
-              <StickerBadge variant="lime" tilt="left">
-                Verified Community
-              </StickerBadge>
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                <AnimatedHeading text="Member Directory" />
+            <div className="max-w-2xl space-y-2 sm:space-y-3">
+              <div className="hidden sm:block">
+                <StickerBadge variant="lime" tilt="left">
+                  Verified Community
+                </StickerBadge>
+              </div>
+              <h1 className="font-display text-xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Member Directory
               </h1>
-              <p className="text-base leading-relaxed text-white/85">
+              <p className="hidden text-base leading-relaxed text-white/85 sm:block">
                 Opt-in professional directory of verified Trademore Progressive
                 Youth Association members.
               </p>
@@ -62,7 +59,7 @@ export default async function PublicDirectoryPage({
           </div>
         </section>
 
-        <div className="bg-[#F1F8E7] py-10 sm:py-14">
+        <div className="bg-[#F1F8E7] py-8 sm:py-12">
           <div className="mx-auto max-w-4xl px-4 sm:px-6">
             <FeatureGateNotice
               title="Member Directory Is Currently Paused"
@@ -120,42 +117,86 @@ export default async function PublicDirectoryPage({
 
   const hasFilters = Boolean(q || industryFilter || skillFilter);
 
+  const filterSelects = [
+    {
+      name: "industry",
+      label: "Industry",
+      value: industryFilter,
+      options: [
+        { value: "", label: "All Industries" },
+        ...industries.map((ind) => ({ value: ind, label: ind })),
+      ],
+    },
+    {
+      name: "skill",
+      label: "Skill",
+      value: skillFilter,
+      options: [
+        { value: "", label: "All Skills" },
+        ...allSkills.map((s) => ({ value: s.id, label: s.name })),
+      ],
+    },
+  ];
+
   return (
     <PublicShell {...shellData}>
-      {/* Forest Green Hero Header */}
-      <section className="relative overflow-hidden bg-[#1C4425] py-10 text-white sm:py-14">
+      {/* Compact Mobile App Header / Desktop Hero */}
+      <section className="relative overflow-hidden bg-[#1C4425] py-3.5 text-white sm:py-10">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-20 right-4 h-64 w-64 rounded-full bg-[#93D35C]/20 blur-3xl"
+          className="pointer-events-none absolute -top-20 right-4 hidden h-64 w-64 rounded-full bg-[#93D35C]/20 blur-3xl sm:block"
         />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 left-8 h-56 w-56 rounded-full bg-[#D64215]/20 blur-3xl"
-        />
-        <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-            <div className="max-w-2xl space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <StickerBadge variant="lime" tilt="left">
-                  Verified Community
-                </StickerBadge>
-                <Badge
-                  variant="neutral"
-                  className="border-white/20 bg-white/12 text-white"
+        <div className="relative mx-auto max-w-6xl px-3.5 sm:px-6">
+          {/* Mobile 1-Row App Top Bar */}
+          <div className="flex items-center justify-between gap-2 sm:hidden">
+            <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-white">
+              Member Directory
+            </h1>
+            <div className="flex shrink-0 items-center gap-2">
+              <SearchFilterBar
+                mode="trigger-only"
+                triggerVariant="dark"
+                action="/directory"
+                title="Search Directory"
+                searchValue={params.q ?? ""}
+                searchPlaceholder="Name, occupation, skill..."
+                searchLabel="Search members"
+                selects={filterSelects}
+                resetHref="/directory"
+                submitLabel="Apply"
+              />
+              {shellData.user ? (
+                <Link
+                  href="/member/settings"
+                  aria-label="Manage directory privacy"
+                  className="inline-flex size-11 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-white"
                 >
-                  {members.length}{" "}
-                  {members.length === 1 ? "Member" : "Members"} Listed
-                </Badge>
-                <SparkAccent color="yellow" className="size-5" />
-              </div>
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-white sm:text-4xl lg:text-5xl">
-                <AnimatedHeading text="Member Directory" />
+                  <ShieldCheck className="size-5 shrink-0" aria-hidden="true" />
+                </Link>
+              ) : (
+                <Link
+                  href="/join"
+                  aria-label="Join TPYA to be listed"
+                  className="inline-flex size-11 items-center justify-center rounded-xl bg-[#D64215] text-white transition-colors hover:bg-[#B8350E] focus-visible:outline-white"
+                >
+                  <UserPlus className="size-5 shrink-0" aria-hidden="true" />
+                </Link>
+              )}
+            </div>
+          </div>
+
+          {/* Desktop Hero */}
+          <div className="hidden sm:flex sm:items-center sm:justify-between sm:gap-6">
+            <div className="max-w-2xl space-y-3">
+              <StickerBadge variant="lime" tilt="left">
+                Verified Community
+              </StickerBadge>
+              <h1 className="font-display text-3xl font-extrabold tracking-tight text-white lg:text-4xl">
+                Member Directory
               </h1>
               <p className="text-base leading-relaxed text-white/85">
                 Meet verified youth professionals, creatives, artisans, and
-                entrepreneurs across Trademore Estate, Ubani, Umuahia. Click any
-                member to view their full profile, skills, businesses, and
-                offerings.
+                entrepreneurs across Trademore Estate, Ubani, Umuahia.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {shellData.user ? (
@@ -186,7 +227,7 @@ export default async function PublicDirectoryPage({
               </div>
             </div>
 
-            <div className="relative hidden size-28 shrink-0 overflow-hidden rounded-3xl border-2 border-white/15 bg-[#F1F8E7] shadow-lg sm:block">
+            <div className="relative size-28 shrink-0 overflow-hidden rounded-3xl border-2 border-white/15 bg-[#F1F8E7] shadow-lg">
               <Image
                 src="/illustrations/hub-membership.jpg"
                 alt=""
@@ -199,97 +240,36 @@ export default async function PublicDirectoryPage({
         </div>
       </section>
 
-      <div className="bg-[#F1F8E7] py-10 sm:py-14">
-        <div className="mx-auto max-w-6xl space-y-6 px-4 sm:px-6">
-          {/* Search & Filter Landmark */}
-          <search className="rounded-3xl border border-[#1C4425]/12 bg-white p-4 shadow-xs sm:p-5">
-            <form
-              action="/directory"
-              method="get"
-              aria-label="Filter member directory"
-              className="grid grid-cols-1 gap-3 sm:grid-cols-4"
-            >
-              <div className="relative sm:col-span-2">
-                <label htmlFor="directory-q" className="sr-only">
-                  Search members by name, occupation, skill, or interest
-                </label>
-                <Search
-                  className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="directory-q"
-                  name="q"
-                  type="search"
-                  defaultValue={params.q ?? ""}
-                  placeholder="Search name, occupation, skill, interest..."
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  enterKeyHint="search"
-                  className="pl-10"
-                />
-              </div>
-              <div>
-                <label htmlFor="directory-industry" className="sr-only">
-                  Filter by industry
-                </label>
-                <Select
-                  id="directory-industry"
-                  name="industry"
-                  defaultValue={industryFilter}
-                  options={[
-                    { value: "", label: "All Industries" },
-                    ...industries.map((ind) => ({ value: ind, label: ind })),
-                  ]}
-                />
-              </div>
-              <div>
-                <label htmlFor="directory-skill" className="sr-only">
-                  Filter by skill
-                </label>
-                <Select
-                  id="directory-skill"
-                  name="skill"
-                  defaultValue={skillFilter}
-                  options={[
-                    { value: "", label: "All Skills" },
-                    ...allSkills.map((s) => ({
-                      value: s.id,
-                      label: s.name,
-                    })),
-                  ]}
-                />
-              </div>
-              <div className="flex flex-col gap-2.5 sm:col-span-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <Button type="submit" size="sm" className="w-full sm:w-auto">
-                    Search Directory
-                  </Button>
-                  {hasFilters && (
-                    <Link
-                      href="/directory"
-                      className={buttonStyles({
-                        variant: "ghost",
-                        size: "sm",
-                        className: "w-full sm:w-auto",
-                      })}
-                    >
-                      Reset Filters
-                    </Link>
-                  )}
-                </div>
-                <p className="text-xs text-muted">
-                  Showing{" "}
-                  <strong className="font-semibold text-ink">
-                    {filtered.length}
-                  </strong>{" "}
-                  of {members.length} opted-in verified{" "}
-                  {members.length === 1 ? "member" : "members"}
-                </p>
-              </div>
-            </form>
-          </search>
+      <div className="bg-[#F1F8E7] py-4 sm:py-8">
+        <div className="mx-auto max-w-6xl space-y-4 px-3.5 sm:space-y-6 sm:px-6">
+          {/* Desktop Inline Search & Filter */}
+          <SearchFilterBar
+            mode="desktop-inline"
+            action="/directory"
+            title="Filter member directory"
+            searchValue={params.q ?? ""}
+            searchPlaceholder="Search name, occupation, skill, interest..."
+            searchLabel="Search members by name, occupation, skill, or interest"
+            selects={filterSelects}
+            resetHref="/directory"
+            submitLabel="Search"
+          />
+
+          {/* Mobile Active-Filter Chip */}
+          {hasFilters && (
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-[#DCE7D8] bg-white px-3 py-2 text-xs sm:hidden">
+              <span className="truncate font-medium text-[#1C4425]">
+                Filtered{[params.q?.trim() ? `"${params.q.trim()}"` : null, industryFilter || null, allSkills.find((s) => s.id === skillFilter)?.name || null].filter(Boolean).length > 0 ? `: ${[params.q?.trim() ? `"${params.q.trim()}"` : null, industryFilter || null, allSkills.find((s) => s.id === skillFilter)?.name || null].filter(Boolean).join(" · ")}` : ""}
+              </span>
+              <Link
+                href="/directory"
+                className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF1EB] px-2.5 font-semibold text-[#B5340E]"
+              >
+                <X className="size-3.5" aria-hidden="true" />
+                <span>Reset</span>
+              </Link>
+            </div>
+          )}
 
           {filtered.length === 0 ? (
             <EmptyState
@@ -327,16 +307,14 @@ export default async function PublicDirectoryPage({
               }
             />
           ) : (
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-              <RevealGroup holdDelay={40}>
-                {filtered.map((member) => (
-                  <MemberDirectoryCard
-                    key={member.id}
-                    member={member}
-                    basePath="/directory"
-                  />
-                ))}
-              </RevealGroup>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((member) => (
+                <MemberDirectoryCard
+                  key={member.id}
+                  member={member}
+                  basePath="/directory"
+                />
+              ))}
             </div>
           )}
         </div>

@@ -15,11 +15,7 @@ import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { EVENT_CATEGORY_LABELS, formatDate, formatDateTime } from "@/lib/format";
 import { DigitalCard } from "@/components/membership/DigitalCard";
-import {
-  AnimatedNumber,
-  AnimatedProgressBar,
-  RevealGroup,
-} from "@/components/animate-ui";
+import { AnimatedProgressBar } from "@/components/animate-ui";
 import {
   Badge,
   Card,
@@ -28,7 +24,6 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  SparkAccent,
   StatusBadge,
   StickerBadge,
   ToastBanner,
@@ -196,39 +191,34 @@ export default async function MemberDashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
-      {/* Youth App Welcome Banner */}
-      <header className="relative overflow-hidden rounded-3xl bg-[#1C4425] p-5 text-white shadow-sm sm:p-7">
+    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6">
+      {/* Compact Welcome Banner */}
+      <header className="relative overflow-hidden rounded-2xl bg-[#1C4425] p-4 text-white shadow-xs sm:rounded-3xl sm:p-7">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-16 -right-12 size-52 rounded-full bg-[#93D35C]/15 blur-2xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-16 left-1/3 size-44 rounded-full bg-[#D64215]/20 blur-2xl"
+          className="pointer-events-none absolute -top-16 -right-12 hidden size-52 rounded-full bg-[#93D35C]/15 blur-2xl sm:block"
         />
 
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0 space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5">
-              <StickerBadge
-                variant="orange"
-                tilt="left"
-                className="bg-[#D64215] text-white"
-              >
-                Member Hub
-              </StickerBadge>
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between sm:gap-5">
+          <div className="min-w-0 space-y-2 sm:space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="hidden sm:block">
+                <StickerBadge
+                  variant="orange"
+                  tilt="left"
+                  className="bg-[#D64215] text-white"
+                >
+                  Member Hub
+                </StickerBadge>
+              </div>
               <StatusBadge status={membershipStatus} />
             </div>
 
-            <div className="flex items-start gap-2">
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-white sm:text-3xl break-words">
-                Welcome back, {firstName}
-              </h1>
-              <SparkAccent color="lime" className="-mt-1 size-6" />
-            </div>
+            <h1 className="font-display text-xl font-extrabold tracking-tight text-white sm:text-3xl break-words">
+              Welcome back, {firstName}
+            </h1>
 
-            <p className="max-w-2xl font-sans text-sm leading-relaxed text-[#E5F0D5] sm:text-base">
+            <p className="hidden max-w-2xl font-sans text-sm leading-relaxed text-[#E5F0D5] sm:block sm:text-base">
               Your Trademore Progressive Youth Association personal dashboard — track
               applications, opportunities, events, and your Digital ID.
             </p>
@@ -269,9 +259,9 @@ export default async function MemberDashboardPage() {
 
       {/* Visitor / Applicant CTA */}
       {(membershipStatus === "visitor" || membershipStatus === "applicant") && (
-        <Card className="rounded-3xl border-[#DCE7D8] bg-gradient-to-br from-[#F1F8E7] via-white to-[#FFF4EE]">
-          <CardContent className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between sm:p-6">
-            <div className="min-w-0 space-y-2">
+        <Card className="rounded-2xl border-[#DCE7D8] bg-gradient-to-br from-[#F1F8E7] via-white to-[#FFF4EE] sm:rounded-3xl">
+          <CardContent className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between sm:gap-4 sm:p-6">
+            <div className="min-w-0 space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   variant="forest"
@@ -281,16 +271,16 @@ export default async function MemberDashboardPage() {
                 </Badge>
                 <StatusBadge status={membershipStatus} />
               </div>
-              <h2 className="font-display text-lg font-bold text-[#1C4425] sm:text-xl">
+              <h2 className="font-display text-base font-bold text-[#1C4425] sm:text-xl">
                 Ready to activate your TPYA membership?
               </h2>
-              <p className="font-sans text-sm leading-relaxed text-muted">
+              <p className="hidden font-sans text-sm leading-relaxed text-muted sm:block">
                 Complete your Trademore Estate, Ubani, Umuahia youth profile to
                 instantly receive your official QR-verifiable Digital Membership Card
                 and list your business.
               </p>
             </div>
-            <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap md:shrink-0">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap md:shrink-0">
               <Link href="/join" className={`${ORANGE_CTA_CLASSES} w-full sm:w-auto`}>
                 <span>Complete Registration</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -310,208 +300,200 @@ export default async function MemberDashboardPage() {
         </Card>
       )}
 
-      {/* Spacious Quick-Action Stats Grid */}
+      {/* 2x2 Mobile / 4-Col Desktop Quick-Action Stats Grid */}
       <section
         aria-label="Member summary metrics"
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4"
       >
-        <RevealGroup inView={false} holdDelay={50}>
-          <Link
-            href="/member/saved-opportunities"
-            className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#1C4425]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                Saved Opps
-              </span>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white">
-                <Award className="size-5" aria-hidden="true" />
-              </span>
-            </div>
-            <p className="mt-3 font-display text-3xl font-extrabold text-[#1C4425]">
-              <AnimatedNumber value={savedOppsCount ?? 0} />
-            </p>
-            <p className="mt-1 text-xs font-semibold text-[#B8350E] group-hover:underline">
-              View saved opportunities
-            </p>
-          </Link>
+        <Link
+          href="/member/saved-opportunities"
+          className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-[#1C4425] sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-muted sm:text-xs">
+              Saved Opps
+            </span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white sm:size-10">
+              <Award className="size-4 sm:size-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-display text-2xl font-extrabold text-[#1C4425] sm:mt-3 sm:text-3xl">
+            {savedOppsCount ?? 0}
+          </p>
+          <p className="mt-0.5 truncate text-xs font-semibold text-[#B8350E] group-hover:underline">
+            Saved list
+          </p>
+        </Link>
 
-          <Link
-            href="/member/businesses"
-            className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#1C4425]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                My Business
-              </span>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white">
-                <Store className="size-5" aria-hidden="true" />
-              </span>
-            </div>
-            <p className="mt-3 font-display text-3xl font-extrabold text-[#1C4425]">
-              <AnimatedNumber value={myBusinesses?.length ?? 0} />
-            </p>
-            <p className="mt-1 text-xs font-semibold text-[#B8350E] group-hover:underline">
-              {ctx.isVerifiedMember
-                ? "Manage marketplace profile"
-                : "Verification required"}
-            </p>
-          </Link>
+        <Link
+          href="/member/businesses"
+          className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-[#1C4425] sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-muted sm:text-xs">
+              My Business
+            </span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white sm:size-10">
+              <Store className="size-4 sm:size-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-display text-2xl font-extrabold text-[#1C4425] sm:mt-3 sm:text-3xl">
+            {myBusinesses?.length ?? 0}
+          </p>
+          <p className="mt-0.5 truncate text-xs font-semibold text-[#B8350E] group-hover:underline">
+            {ctx.isVerifiedMember ? "Manage shop" : "Verify to list"}
+          </p>
+        </Link>
 
-          <Link
-            href="/member/events"
-            className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#1C4425]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                Active RSVPs
-              </span>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white">
-                <Calendar className="size-5" aria-hidden="true" />
-              </span>
-            </div>
-            <p className="mt-3 font-display text-3xl font-extrabold text-[#1C4425]">
-              <AnimatedNumber value={activeRsvpsCount ?? 0} />
-            </p>
-            <p className="mt-1 text-xs font-semibold text-[#B8350E] group-hover:underline">
-              Manage event passes
-            </p>
-          </Link>
+        <Link
+          href="/member/events"
+          className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-[#1C4425] sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-muted sm:text-xs">
+              RSVPs
+            </span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white sm:size-10">
+              <Calendar className="size-4 sm:size-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-display text-2xl font-extrabold text-[#1C4425] sm:mt-3 sm:text-3xl">
+            {activeRsvpsCount ?? 0}
+          </p>
+          <p className="mt-0.5 truncate text-xs font-semibold text-[#B8350E] group-hover:underline">
+            Event passes
+          </p>
+        </Link>
 
-          <Link
-            href="/member/notifications"
-            className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs motion-safe:hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-[#1C4425]"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-muted">
-                Unread Alerts
-              </span>
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white">
-                <Bell className="size-5" aria-hidden="true" />
-              </span>
-            </div>
-            <p className="mt-3 font-display text-3xl font-extrabold text-[#1C4425]">
-              <AnimatedNumber value={unreadNotifications ?? 0} />
-            </p>
-            <p className="mt-1 text-xs font-semibold text-[#B8350E] group-hover:underline">
-              Open notification inbox
-            </p>
-          </Link>
-        </RevealGroup>
+        <Link
+          href="/member/notifications"
+          className="group min-w-0 rounded-2xl border border-[#DCE7D8] bg-white p-3.5 transition-[transform,box-shadow,border-color,background-color] duration-200 hover:border-[#D64215]/45 hover:bg-[#FFF4EE]/45 hover:shadow-xs focus-visible:outline-2 focus-visible:outline-[#1C4425] sm:p-5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate text-[11px] font-bold uppercase tracking-wider text-muted sm:text-xs">
+              Alerts
+            </span>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-[#F1F8E7] text-[#1C4425] transition-colors group-hover:bg-[#D64215] group-hover:text-white sm:size-10">
+              <Bell className="size-4 sm:size-5" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-2 font-display text-2xl font-extrabold text-[#1C4425] sm:mt-3 sm:text-3xl">
+            {unreadNotifications ?? 0}
+          </p>
+          <p className="mt-0.5 truncate text-xs font-semibold text-[#B8350E] group-hover:underline">
+            Open inbox
+          </p>
+        </Link>
       </section>
 
-      {/* Profile Completion + Outstanding Actions */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Card className="rounded-2xl border-[#DCE7D8] bg-white">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex min-w-0 items-center gap-2 text-[#1C4425]">
-                <UserCheck className="size-5 shrink-0 text-[#1C4425]" aria-hidden="true" />
-                <span>Profile Completion</span>
-              </CardTitle>
-              <Badge
-                variant={completionPct === 100 ? "success" : "gold"}
-                className={
-                  completionPct === 100
-                    ? ""
-                    : "border-[#FEB835] bg-[#FFF4D6] text-[#6D4E0E]"
-                }
-              >
-                <AnimatedNumber value={completionPct} suffix="%" />
-              </Badge>
-            </div>
-            <CardDescription>
-              Keep your skills, occupation, and residency record accurate.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <AnimatedProgressBar
-              percentage={completionPct}
-              ariaLabel="Profile completion percentage"
-              className="h-3.5 w-full overflow-hidden rounded-full bg-[#E5F0D5]"
-              barClassName="h-full w-full origin-left rounded-full bg-[#1C4425]"
-            />
-
-            {missingItems.length > 0 ? (
-              <p className="font-sans text-sm text-muted">
-                Remaining:{" "}
-                <span className="font-medium text-[#1C4425]">
-                  {missingItems.map((item) => item.label).join(", ")}
-                </span>
-              </p>
-            ) : (
-              <p className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#14532d]">
-                <CheckCircle2 className="size-4" aria-hidden="true" />
-                <span>Your profile is 100% complete!</span>
-              </p>
-            )}
-
-            <Link
-              href="/member/profile"
-              className={buttonStyles({
-                variant: "secondary",
-                size: "sm",
-                pill: true,
-              })}
-            >
-              Edit Profile &amp; Skills
-            </Link>
-          </CardContent>
-        </Card>
-
-        <Card className="rounded-2xl border-[#DCE7D8] bg-white">
-          <CardHeader>
-            <CardTitle className="flex min-w-0 items-center gap-2 text-[#1C4425]">
-              <ShieldCheck className="size-5 shrink-0 text-[#D64215]" aria-hidden="true" />
-              <span>Outstanding Actions</span>
-            </CardTitle>
-            <CardDescription>
-              Recommended next steps for your account.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {outstandingActions.length === 0 ? (
-              <div className="flex items-center gap-2.5 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7] p-4 text-sm font-semibold text-[#1C4425]">
-                <CheckCircle2 className="size-5 shrink-0 text-[#1C4425]" aria-hidden="true" />
-                <span>You are all caught up! No pending actions right now.</span>
-              </div>
-            ) : (
-              <ul className="space-y-3">
-                {outstandingActions.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-col gap-3 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7]/70 p-4 sm:flex-row sm:items-center sm:justify-between"
+      {/* Profile Completion (hidden at 100%) + Outstanding Actions */}
+      {(completionPct < 100 || outstandingActions.length > 0) && (
+        <div
+          className={[
+            "grid grid-cols-1 gap-4 sm:gap-5",
+            completionPct < 100 ? "lg:grid-cols-2" : "",
+          ].join(" ")}
+        >
+          {completionPct < 100 && (
+            <Card className="rounded-2xl border-[#DCE7D8] bg-white">
+              <CardHeader className="pb-2">
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="flex min-w-0 items-center gap-2 text-base text-[#1C4425] sm:text-lg">
+                    <UserCheck className="size-4.5 shrink-0 text-[#1C4425] sm:size-5" aria-hidden="true" />
+                    <span>Profile Completion</span>
+                  </CardTitle>
+                  <Badge
+                    variant="gold"
+                    className="border-[#FEB835] bg-[#FFF4D6] text-[#6D4E0E]"
                   >
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="text-sm font-bold text-[#1C4425] break-words">
-                        {item.title}
-                      </p>
-                      <p className="font-sans text-xs leading-relaxed text-muted">
-                        {item.description}
-                      </p>
-                    </div>
-                    <Link
-                      href={item.href}
-                      className={
-                        item.id === "apply" || item.id === "clarification"
-                          ? `${ORANGE_CTA_CLASSES} shrink-0 text-xs sm:text-sm`
-                          : buttonStyles({
-                              variant: "outline",
-                              size: "sm",
-                              pill: true,
-                              className: "shrink-0 bg-white",
-                            })
-                      }
+                    {completionPct}%
+                  </Badge>
+                </div>
+                <CardDescription className="hidden sm:block">
+                  Keep your skills, occupation, and residency record accurate.
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3 pt-2">
+                <AnimatedProgressBar
+                  percentage={completionPct}
+                  ariaLabel="Profile completion percentage"
+                  className="h-3 w-full overflow-hidden rounded-full bg-[#E5F0D5]"
+                  barClassName="h-full w-full origin-left rounded-full bg-[#1C4425]"
+                />
+
+                <p className="font-sans text-xs text-muted sm:text-sm">
+                  Remaining:{" "}
+                  <span className="font-medium text-[#1C4425]">
+                    {missingItems.slice(0, 3).map((item) => item.label).join(", ")}
+                    {missingItems.length > 3 ? ` +${missingItems.length - 3} more` : ""}
+                  </span>
+                </p>
+
+                <Link
+                  href="/member/profile"
+                  className={buttonStyles({
+                    variant: "secondary",
+                    size: "sm",
+                    pill: true,
+                  })}
+                >
+                  Update Profile
+                </Link>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card className="rounded-2xl border-[#DCE7D8] bg-white">
+            <CardHeader className="pb-2">
+              <CardTitle className="flex min-w-0 items-center gap-2 text-base text-[#1C4425] sm:text-lg">
+                <ShieldCheck className="size-4.5 shrink-0 text-[#D64215] sm:size-5" aria-hidden="true" />
+                <span>Next Steps</span>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2">
+              {outstandingActions.length === 0 ? (
+                <div className="flex items-center gap-2.5 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7] p-3.5 text-sm font-semibold text-[#1C4425]">
+                  <CheckCircle2 className="size-5 shrink-0 text-[#1C4425]" aria-hidden="true" />
+                  <span>You are all caught up!</span>
+                </div>
+              ) : (
+                <ul className="space-y-2.5">
+                  {outstandingActions.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-col gap-2.5 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7]/70 p-3.5 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      {item.cta}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </CardContent>
-        </Card>
-      </div>
+                      <div className="min-w-0 space-y-0.5">
+                        <p className="text-sm font-bold text-[#1C4425] break-words">
+                          {item.title}
+                        </p>
+                        <p className="font-sans text-xs leading-relaxed text-muted">
+                          {item.description}
+                        </p>
+                      </div>
+                      <Link
+                        href={item.href}
+                        className={
+                          item.id === "apply" || item.id === "clarification"
+                            ? `${ORANGE_CTA_CLASSES} shrink-0 text-xs sm:text-sm`
+                            : buttonStyles({
+                                variant: "outline",
+                                size: "sm",
+                                pill: true,
+                                className: "shrink-0 bg-white",
+                              })
+                        }
+                      >
+                        {item.cta}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Digital Card Preview (for Verified Members) */}
       {ctx.isVerifiedMember && activeCard && verificationUrl && (
@@ -519,7 +501,7 @@ export default async function MemberDashboardPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2
               id="digital-card-preview-heading"
-              className="font-display text-xl font-bold text-[#1C4425]"
+              className="font-display text-lg font-bold text-[#1C4425] sm:text-xl"
             >
               Digital Membership Card
             </h2>
@@ -527,7 +509,7 @@ export default async function MemberDashboardPage() {
               href="/member/membership"
               className="inline-flex min-h-11 items-center text-sm font-semibold text-[#B8350E] hover:underline"
             >
-              Full Membership &amp; History
+              Full Card &amp; History
             </Link>
           </div>
           <DigitalCard
@@ -542,50 +524,53 @@ export default async function MemberDashboardPage() {
       )}
 
       {/* Latest Announcements + Upcoming Events */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-2">
         <Card className="rounded-2xl border-[#DCE7D8] bg-white">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex min-w-0 items-center gap-2 text-[#1C4425]">
-                <Megaphone className="size-5 shrink-0 text-[#D64215]" aria-hidden="true" />
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex min-w-0 items-center gap-2 text-base text-[#1C4425] sm:text-lg">
+                <Megaphone className="size-4.5 shrink-0 text-[#D64215] sm:size-5" aria-hidden="true" />
                 <span>Latest Announcements</span>
               </CardTitle>
               <Link
                 href="/member/announcements"
-                className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-[#B8350E] hover:underline"
+                className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap text-xs font-semibold text-[#B8350E] hover:underline sm:text-sm"
               >
                 View all
               </Link>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             {!announcements || announcements.length === 0 ? (
               <EmptyState
                 title="No announcements yet"
                 description="Official notices and community updates will appear here."
               />
             ) : (
-              <ul className="space-y-3">
+              <ul className="space-y-2.5">
                 {announcements.map((item) => (
                   <li
                     key={item.id}
-                    className="min-w-0 space-y-1.5 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7]/65 p-4"
+                    className="min-w-0 space-y-1 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7]/65 p-3.5"
                   >
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge
-                        variant={
-                          item.priority === "urgent"
-                            ? "danger"
-                            : item.priority === "important"
-                              ? "gold"
-                              : "neutral"
-                        }
-                      >
-                        {item.priority}
-                      </Badge>
-                      <Badge variant="neutral">{item.audience}</Badge>
-                    </div>
-                    <h3 className="font-display text-base font-bold text-[#1C4425] break-words">
+                    {(item.priority === "urgent" ||
+                      item.priority === "important" ||
+                      item.audience === "members") && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(item.priority === "urgent" ||
+                          item.priority === "important") && (
+                          <Badge
+                            variant={item.priority === "urgent" ? "danger" : "gold"}
+                          >
+                            {item.priority}
+                          </Badge>
+                        )}
+                        {item.audience === "members" && (
+                          <Badge variant="forest">Members Only</Badge>
+                        )}
+                      </div>
+                    )}
+                    <h3 className="font-display text-sm font-bold text-[#1C4425] break-words sm:text-base">
                       {item.title}
                     </h3>
                     {item.excerpt && (
@@ -593,7 +578,7 @@ export default async function MemberDashboardPage() {
                         {item.excerpt}
                       </p>
                     )}
-                    <p className="text-xs font-medium text-muted">
+                    <p className="text-[11px] font-medium text-muted">
                       {formatDate(item.published_at)}
                     </p>
                   </li>
@@ -604,32 +589,32 @@ export default async function MemberDashboardPage() {
         </Card>
 
         <Card className="rounded-2xl border-[#DCE7D8] bg-white">
-          <CardHeader>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <CardTitle className="flex min-w-0 items-center gap-2 text-[#1C4425]">
-                <Briefcase className="size-5 shrink-0 text-[#1C4425]" aria-hidden="true" />
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="flex min-w-0 items-center gap-2 text-base text-[#1C4425] sm:text-lg">
+                <Briefcase className="size-4.5 shrink-0 text-[#1C4425] sm:size-5" aria-hidden="true" />
                 <span>Upcoming Events</span>
               </CardTitle>
               <Link
                 href="/member/events"
-                className="inline-flex min-h-11 shrink-0 items-center whitespace-nowrap text-sm font-semibold text-[#B8350E] hover:underline"
+                className="inline-flex min-h-10 shrink-0 items-center whitespace-nowrap text-xs font-semibold text-[#B8350E] hover:underline sm:text-sm"
               >
                 View all
               </Link>
             </div>
           </CardHeader>
-          <CardContent>
+          <CardContent className="pt-2">
             {!upcomingEvents || upcomingEvents.length === 0 ? (
               <EmptyState
                 title="No upcoming events"
                 description="Upcoming association meetings, cleanups, and workshops will appear here."
               />
             ) : (
-              <ul className="space-y-3">
+              <ul className="space-y-2.5">
                 {upcomingEvents.map((ev) => (
                   <li
                     key={ev.id}
-                    className="min-w-0 space-y-1.5 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7]/65 p-4"
+                    className="min-w-0 space-y-1 rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7]/65 p-3.5"
                   >
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge
@@ -642,7 +627,7 @@ export default async function MemberDashboardPage() {
                         <Badge variant="gold">Members Only</Badge>
                       )}
                     </div>
-                    <h3 className="font-display text-base font-bold text-[#1C4425] break-words">
+                    <h3 className="font-display text-sm font-bold text-[#1C4425] break-words sm:text-base">
                       {ev.title}
                     </h3>
                     <p className="text-xs font-medium text-muted break-words">
@@ -650,7 +635,7 @@ export default async function MemberDashboardPage() {
                       {" · "}
                       {ev.venue_tbd
                         ? "Venue unconfirmed"
-                        : ev.venue || "Trademore Estate, Ubani, Umuahia"}
+                        : ev.venue || "Trademore Estate, Ubani"}
                     </p>
                   </li>
                 ))}

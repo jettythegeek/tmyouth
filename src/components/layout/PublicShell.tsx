@@ -25,10 +25,7 @@ import { MobileDrawer } from "./MobileDrawer";
 import { TpyaBrandMark } from "./TpyaBrandMark";
 import { InstallAppButton } from "@/components/pwa/InstallAppButton";
 import { buttonStyles } from "../ui/button-styles";
-import {
-  PageTransition,
-  ReadingProgressBar,
-} from "@/components/animate-ui";
+import { PageTransition } from "@/components/animate-ui";
 import { motion } from "motion/react";
 import { motionTokens, useShouldReduceMotion } from "@animate-ui/react/utils/motion";
 
@@ -235,33 +232,6 @@ export function PublicShell({
           </div>
 
           <div className="flex shrink-0 items-center gap-2 lg:hidden">
-            {user ? (
-              <Link
-                href="/member"
-                className={buttonStyles({
-                  variant: "orange",
-                  size: "sm",
-                  pill: true,
-                  className: "px-3.5 text-xs whitespace-nowrap shrink-0 focus-visible:outline-white",
-                })}
-              >
-                <UserCheck className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Portal</span>
-              </Link>
-            ) : (
-              <Link
-                href="/join"
-                className={buttonStyles({
-                  variant: "orange",
-                  size: "sm",
-                  pill: true,
-                  className: "px-3.5 text-xs whitespace-nowrap shrink-0 focus-visible:outline-white",
-                })}
-              >
-                <span>Join TPYA</span>
-              </Link>
-            )}
-
             <MobileDrawer
               title="TPYA Navigation"
               subtitle="Trademore Progressive Youth Association"
@@ -306,6 +276,19 @@ export function PublicShell({
                       </Link>
                     </>
                   )}
+                  <InstallAppButton
+                    label="Install TPYA App"
+                    className="w-full justify-center border-[#1C4425]/20 bg-[#F1F8E7] text-[#1C4425] hover:bg-[#E5F0D5] [&_svg]:text-[#1C4425]"
+                  />
+                  <div className="flex items-center justify-center gap-4 pt-1 text-xs text-muted">
+                    <Link href="/terms" className="hover:text-ink hover:underline">
+                      Terms
+                    </Link>
+                    <span aria-hidden="true">·</span>
+                    <Link href="/privacy" className="hover:text-ink hover:underline">
+                      Privacy
+                    </Link>
+                  </div>
                 </div>
               }
             >
@@ -341,14 +324,16 @@ export function PublicShell({
             </MobileDrawer>
           </div>
         </div>
-        <ReadingProgressBar />
       </header>
 
-      <main id="main-content" className="min-w-0 flex-1">
+      <main
+        id="main-content"
+        className="min-w-0 flex-1 pb-[calc(5rem+env(safe-area-inset-bottom,0px))] md:pb-0"
+      >
         <PageTransition routeKey={pathname}>{children}</PageTransition>
       </main>
 
-      <footer className="bg-[#13311A] text-white pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-0">
+      <footer className="hidden md:block bg-[#13311A] text-white">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:py-12">
           <div className="grid gap-8 md:grid-cols-12 lg:gap-10">
             <div className="space-y-3.5 md:col-span-5">

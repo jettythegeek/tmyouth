@@ -7,7 +7,6 @@ import {
   isDeadlinePassed,
 } from "@/lib/format";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
-import { RevealGroup } from "@/components/animate-ui";
 import {
   CancelRsvpButton,
   RsvpButton,
@@ -79,7 +78,7 @@ export default async function MemberEventsPage() {
           id="active-rsvps-heading"
           className="font-display text-xl font-bold text-ink"
         >
-          My Active RSVPs ({activeRegistrations.length})
+          My Active RSVPs
         </h2>
 
         {activeRegistrations.length === 0 ? (
@@ -90,11 +89,10 @@ export default async function MemberEventsPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <RevealGroup holdDelay={50}>
-              {activeRegistrations.map((reg) => {
-                const ev = reg.events!;
-                return (
-                  <Card key={reg.id} interactive>
+            {activeRegistrations.map((reg) => {
+              const ev = reg.events!;
+              return (
+                <Card key={reg.id} interactive>
                   <CardHeader>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -130,7 +128,6 @@ export default async function MemberEventsPage() {
                 </Card>
               );
             })}
-            </RevealGroup>
           </div>
         )}
       </section>
@@ -151,8 +148,7 @@ export default async function MemberEventsPage() {
           />
         ) : (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <RevealGroup holdDelay={50}>
-              {upcomingEvents.map((ev) => {
+            {upcomingEvents.map((ev) => {
               const deadlinePassed = isDeadlinePassed(ev.rsvp_deadline);
               const needsVerification =
                 ev.visibility === "members_only" && !ctx.isVerifiedMember;
@@ -206,7 +202,6 @@ export default async function MemberEventsPage() {
                 </Card>
               );
             })}
-            </RevealGroup>
           </div>
         )}
       </section>

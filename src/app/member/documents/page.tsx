@@ -1,15 +1,13 @@
 import Link from "next/link";
-import { Download, FileText } from "@/components/icons";
+import { Download, FileText, X } from "@/components/icons";
 import { requireAuth } from "@/lib/auth";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate } from "@/lib/format";
 import type { Database } from "@/types/database";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
-import { RevealGroup } from "@/components/animate-ui";
 import {
   Badge,
-  Button,
   Card,
   CardContent,
   CardDescription,
@@ -17,8 +15,7 @@ import {
   CardTitle,
   EmptyState,
   FeatureGateNotice,
-  Input,
-  Select,
+  SearchFilterBar,
   buttonStyles,
 } from "@/components/ui";
 
@@ -121,63 +118,81 @@ export default async function MemberDocumentsPage({
     versionsByDoc.set(v.document_id, list);
   }
 
+  const hasFilters = Boolean(q || docType);
+  const filterSelects = [
+    {
+      name: "doc_type",
+      label: "Document Type",
+      value: docType,
+      options: [
+        { value: "", label: "All Types" },
+        { value: "agenda", label: "Agenda" },
+        { value: "minutes", label: "Meeting Minutes" },
+        { value: "executive_report", label: "Executive Report" },
+        { value: "resolution", label: "Resolution" },
+        { value: "policy", label: "Policy" },
+        { value: "committee_report", label: "Committee Report" },
+        { value: "project_update", label: "Project Update" },
+        { value: "handover", label: "Handover Note" },
+        { value: "other", label: "Other" },
+      ],
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
       <MemberPageHeader
-        title="Governance Documents"
+        title="Documents"
         description="Browse approved minutes, policies, and association governance files."
         breadcrumbs={[
           { label: "Dashboard", href: "/member/dashboard" },
           { label: "Documents" },
         ]}
+        actions={
+          <SearchFilterBar
+            mode="trigger-only"
+            triggerClassName="sm:hidden"
+            action="/member/documents"
+            title="Filter Documents"
+            searchValue={q}
+            searchPlaceholder="Search document titles..."
+            searchLabel="Search documents"
+            selects={filterSelects}
+            resetHref="/member/documents"
+            submitLabel="Apply"
+          />
+        }
       />
 
-      <form
-        method="get"
-        className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-3"
-      >
-        <Input
-          name="q"
-          defaultValue={q}
-          placeholder="Search document titles..."
-          aria-label="Search documents"
-          className="sm:col-span-2"
-        />
-        <Select
-          name="doc_type"
-          defaultValue={docType}
-          aria-label="Filter by document type"
-          options={[
-            { value: "", label: "All Types" },
-            { value: "agenda", label: "Agenda" },
-            { value: "minutes", label: "Meeting Minutes" },
-            { value: "executive_report", label: "Executive Report" },
-            { value: "resolution", label: "Resolution" },
-            { value: "policy", label: "Policy" },
-            { value: "committee_report", label: "Committee Report" },
-            { value: "project_update", label: "Project Update" },
-            { value: "handover", label: "Handover Note" },
-            { value: "other", label: "Other" },
-          ]}
-        />
-        <div className="flex flex-col gap-2.5 sm:col-span-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <Button type="submit" size="sm" className="w-full sm:w-auto">
-            Filter Documents
-          </Button>
-          {(q || docType) && (
-            <Link
-              href="/member/documents"
-              className={buttonStyles({
-                variant: "ghost",
-                size: "sm",
-                className: "w-full sm:w-auto",
-              })}
-            >
-              Reset
-            </Link>
-          )}
+      <SearchFilterBar
+        mode="desktop-inline"
+        action="/member/documents"
+        title="Filter documents"
+        searchValue={q}
+        searchPlaceholder="Search document titles..."
+        searchLabel="Search documents"
+        selects={filterSelects}
+        resetHref="/member/documents"
+        submitLabel="Filter"
+      />
+
+      {hasFilters && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:hidden">
+          <span className="truncate font-medium text-[#1C4425]">
+            Filtered
+            {[q ? `"${q}"` : null, docType || null].filter(Boolean).join(" · ")
+              ? `: ${[q ? `"${q}"` : null, docType || null].filter(Boolean).join(" · ")}`
+              : ""}
+          </span>
+          <Link
+            href="/member/documents"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF1EB] px-2.5 font-semibold text-[#B5340E]"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+            <span>Reset</span>
+          </Link>
         </div>
-      </form>
+      )}
 
       {!documents || documents.length === 0 ? (
         <EmptyState
@@ -186,30 +201,28 @@ export default async function MemberDocumentsPage({
           description="Approved association documents visible to your membership tier will appear here."
         />
       ) : (
-        <div className="space-y-4">
-          <RevealGroup holdDelay={50}>
-            {documents.map((doc) => {
+        <div className="space-y-3 sm:space-y-4">
+          {documents.map((doc) => {
             const docVersions = versionsByDoc.get(doc.id) ?? [];
             const latest = docVersions[0] ?? null;
             const latestUrl = latest ? signedUrlMap.get(latest.id) : null;
 
             return (
-              <Card key={doc.id}>
-                <CardHeader>
+              <Card key={doc.id} className="rounded-2xl">
+                <CardHeader className="pb-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="forest">{doc.doc_type}</Badge>
-                      <Badge
-                        variant={
-                          doc.visibility === "officers"
-                            ? "gold"
-                            : doc.visibility === "members"
-                              ? "info"
-                              : "neutral"
-                        }
-                      >
-                        {doc.visibility}
-                      </Badge>
+                      {(doc.visibility === "officers" ||
+                        doc.visibility === "members") && (
+                        <Badge
+                          variant={
+                            doc.visibility === "officers" ? "gold" : "info"
+                          }
+                        >
+                          {doc.visibility}
+                        </Badge>
+                      )}
                       {latest && (
                         <Badge variant="neutral">v{latest.version_number}</Badge>
                       )}
@@ -217,21 +230,23 @@ export default async function MemberDocumentsPage({
                     <span className="text-xs text-muted">
                       {doc.meeting_date
                         ? `Meeting: ${formatDate(doc.meeting_date)}`
-                        : `Published: ${formatDate(doc.published_at ?? doc.created_at)}`}
+                        : formatDate(doc.published_at ?? doc.created_at)}
                     </span>
                   </div>
-                  <CardTitle className="pt-1">{doc.title}</CardTitle>
-                  <CardDescription>
-                    {docVersions.length} version{docVersions.length === 1 ? "" : "s"} available
-                  </CardDescription>
+                  <CardTitle className="pt-1 text-base sm:text-lg">{doc.title}</CardTitle>
+                  {docVersions.length > 1 && (
+                    <CardDescription>
+                      {docVersions.length} versions available
+                    </CardDescription>
+                  )}
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="space-y-3 pt-2">
                   {latest?.content_markdown && (
-                    <details className="rounded-xl border border-border bg-canvas p-3.5">
-                      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold text-forest-dark">
+                    <details className="rounded-xl border border-border bg-canvas p-3">
+                      <summary className="flex min-h-10 cursor-pointer items-center text-sm font-semibold text-forest-dark">
                         Read Document Content (v{latest.version_number})
                       </summary>
-                      <div className="mt-3 break-words whitespace-pre-line text-sm text-ink/90 leading-relaxed">
+                      <div className="mt-2.5 break-words whitespace-pre-line text-sm text-ink/90 leading-relaxed">
                         {latest.content_markdown}
                       </div>
                     </details>
@@ -290,7 +305,6 @@ export default async function MemberDocumentsPage({
               </Card>
             );
           })}
-          </RevealGroup>
         </div>
       )}
     </div>

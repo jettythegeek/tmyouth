@@ -1,18 +1,15 @@
 import Link from "next/link";
-import { Users } from "@/components/icons";
+import { ShieldCheck, Users, X } from "@/components/icons";
 import { requireAuth } from "@/lib/auth";
 import { loadMemberDirectoryData } from "@/lib/directory";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { createClient } from "@/lib/supabase/server";
 import { MemberPageHeader } from "@/components/member/MemberPageHeader";
 import { MemberDirectoryCard } from "@/components/directory/MemberDirectoryCard";
-import { RevealGroup } from "@/components/animate-ui";
 import {
-  Button,
   EmptyState,
   FeatureGateNotice,
-  Input,
-  Select,
+  SearchFilterBar,
   buttonStyles,
 } from "@/components/ui";
 
@@ -121,8 +118,29 @@ export default async function MemberDirectoryPage({
 
   const hasFilters = Boolean(q || industryFilter || skillFilter);
 
+  const filterSelects = [
+    {
+      name: "industry",
+      label: "Industry",
+      value: industryFilter,
+      options: [
+        { value: "", label: "All Industries" },
+        ...industries.map((ind) => ({ value: ind, label: ind })),
+      ],
+    },
+    {
+      name: "skill",
+      label: "Skill",
+      value: skillFilter,
+      options: [
+        { value: "", label: "All Skills" },
+        ...allSkills.map((s) => ({ value: s.id, label: s.name })),
+      ],
+    },
+  ];
+
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6">
       <MemberPageHeader
         title="Member Directory"
         description="Searchable opt-in professional directory of verified Trademore youth. Click any member to view their full profile and businesses."
@@ -131,77 +149,76 @@ export default async function MemberDirectoryPage({
           { label: "Directory" },
         ]}
         actions={
-          <Link
-            href="/member/settings"
-            className={buttonStyles({ variant: "outline", size: "sm" })}
-          >
-            Directory Privacy
-          </Link>
+          <>
+            <SearchFilterBar
+              mode="trigger-only"
+              triggerClassName="sm:hidden"
+              action="/member/directory"
+              title="Search Directory"
+              searchValue={params.q ?? ""}
+              searchPlaceholder="Name, skill, role, interest..."
+              searchLabel="Search member directory"
+              selects={filterSelects}
+              resetHref="/member/directory"
+              submitLabel="Search"
+            />
+            <Link
+              href="/member/settings"
+              aria-label="Directory privacy settings"
+              className={buttonStyles({
+                variant: "outline",
+                size: "sm",
+                className: "px-2.5 sm:px-3.5",
+              })}
+            >
+              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Directory Privacy</span>
+            </Link>
+          </>
         }
       />
 
-      {/* Search & Filters */}
-      <search>
-        <form
-          method="get"
-          aria-label="Filter member directory"
-          className="grid grid-cols-1 gap-3 rounded-2xl border border-border bg-surface p-4 sm:grid-cols-4"
-        >
-          <Input
-            name="q"
-            type="search"
-            defaultValue={params.q ?? ""}
-            placeholder="Search name, skill, role, interest..."
-            aria-label="Search member directory"
-            className="sm:col-span-2"
-          />
-          <Select
-            name="industry"
-            defaultValue={industryFilter}
-            aria-label="Filter by industry"
-            options={[
-              { value: "", label: "All Industries" },
-              ...industries.map((ind) => ({ value: ind, label: ind })),
-            ]}
-          />
-          <Select
-            name="skill"
-            defaultValue={skillFilter}
-            aria-label="Filter by skill"
-            options={[
-              { value: "", label: "All Skills" },
-              ...allSkills.map((s) => ({ value: s.id, label: s.name })),
-            ]}
-          />
-          <div className="flex flex-col gap-2.5 sm:col-span-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <Button type="submit" size="sm" className="w-full sm:w-auto">
-                Search Directory
-              </Button>
-              {hasFilters && (
-                <Link
-                  href="/member/directory"
-                  className={buttonStyles({
-                    variant: "ghost",
-                    size: "sm",
-                    className: "w-full sm:w-auto",
-                  })}
-                >
-                  Reset
-                </Link>
-              )}
-            </div>
-            <p className="text-xs text-muted">
-              Showing{" "}
-              <strong className="font-semibold text-ink">
-                {filtered.length}
-              </strong>{" "}
-              of {members.length} verified{" "}
-              {members.length === 1 ? "member" : "members"}
-            </p>
-          </div>
-        </form>
-      </search>
+      <SearchFilterBar
+        mode="desktop-inline"
+        action="/member/directory"
+        title="Filter member directory"
+        searchValue={params.q ?? ""}
+        searchPlaceholder="Search name, skill, role, interest..."
+        searchLabel="Search member directory"
+        selects={filterSelects}
+        resetHref="/member/directory"
+        submitLabel="Search"
+      />
+
+      {hasFilters && (
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:hidden">
+          <span className="truncate font-medium text-[#1C4425]">
+            Filtered
+            {[
+              params.q?.trim() ? `"${params.q.trim()}"` : null,
+              industryFilter || null,
+              allSkills.find((s) => s.id === skillFilter)?.name || null,
+            ]
+              .filter(Boolean)
+              .join(" · ")
+              ? `: ${[
+                  params.q?.trim() ? `"${params.q.trim()}"` : null,
+                  industryFilter || null,
+                  allSkills.find((s) => s.id === skillFilter)?.name || null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}`
+              : ""}
+          </span>
+          <Link
+            href="/member/directory"
+            className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-full bg-[#FFF1EB] px-2.5 font-semibold text-[#B5340E]"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+            <span>Reset</span>
+          </Link>
+        </div>
+      )}
 
       {filtered.length === 0 ? (
         <EmptyState
@@ -220,16 +237,14 @@ export default async function MemberDirectoryPage({
           }
         />
       ) : (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          <RevealGroup holdDelay={45}>
-            {filtered.map((member) => (
-              <MemberDirectoryCard
-                key={member.id}
-                member={member}
-                basePath="/member/directory"
-              />
-            ))}
-          </RevealGroup>
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {filtered.map((member) => (
+            <MemberDirectoryCard
+              key={member.id}
+              member={member}
+              basePath="/member/directory"
+            />
+          ))}
         </div>
       )}
     </div>
