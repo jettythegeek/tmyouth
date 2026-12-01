@@ -9,7 +9,9 @@ import { MemberDirectoryCard } from "@/components/directory/MemberDirectoryCard"
 import {
   EmptyState,
   FeatureGateNotice,
-  SearchFilterBar,
+  SearchFilterGroup,
+  SearchFilterPanel,
+  SearchToggleButton,
   buttonStyles,
 } from "@/components/ui";
 
@@ -140,55 +142,44 @@ export default async function MemberDirectoryPage({
   ];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6">
-      <MemberPageHeader
-        title="Member Directory"
-        description="Searchable opt-in professional directory of verified Trademore youth. Click any member to view their full profile and businesses."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/member/dashboard" },
-          { label: "Directory" },
-        ]}
-        actions={
-          <>
-            <SearchFilterBar
-              mode="trigger-only"
-              triggerClassName="sm:hidden"
-              action="/member/directory"
-              title="Search Directory"
-              searchValue={params.q ?? ""}
-              searchPlaceholder="Name, skill, role, interest..."
-              searchLabel="Search member directory"
-              selects={filterSelects}
-              resetHref="/member/directory"
-              submitLabel="Search"
-            />
-            <Link
-              href="/member/settings"
-              aria-label="Directory privacy settings"
-              className={buttonStyles({
-                variant: "outline",
-                size: "sm",
-                className: "px-2.5 sm:px-3.5",
-              })}
-            >
-              <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
-              <span className="hidden sm:inline">Directory Privacy</span>
-            </Link>
-          </>
-        }
-      />
+    <SearchFilterGroup
+      action="/member/directory"
+      title="Search Directory"
+      searchValue={params.q ?? ""}
+      searchPlaceholder="Search name, skill, role, interest..."
+      searchLabel="Search member directory"
+      selects={filterSelects}
+      resetHref="/member/directory"
+      submitLabel="Search"
+    >
+      <div className="mx-auto max-w-5xl space-y-4 sm:space-y-6">
+        <MemberPageHeader
+          title="Member Directory"
+          description="Searchable opt-in professional directory of verified Trademore youth. Click any member to view their full profile and businesses."
+          breadcrumbs={[
+            { label: "Dashboard", href: "/member/dashboard" },
+            { label: "Directory" },
+          ]}
+          actions={
+            <>
+              <SearchToggleButton variant="light" />
+              <Link
+                href="/member/settings"
+                aria-label="Directory privacy settings"
+                className={buttonStyles({
+                  variant: "outline",
+                  size: "sm",
+                  className: "px-2.5 sm:px-3.5",
+                })}
+              >
+                <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Directory Privacy</span>
+              </Link>
+            </>
+          }
+        />
 
-      <SearchFilterBar
-        mode="desktop-inline"
-        action="/member/directory"
-        title="Filter member directory"
-        searchValue={params.q ?? ""}
-        searchPlaceholder="Search name, skill, role, interest..."
-        searchLabel="Search member directory"
-        selects={filterSelects}
-        resetHref="/member/directory"
-        submitLabel="Search"
-      />
+        <SearchFilterPanel />
 
       {hasFilters && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:hidden">
@@ -247,6 +238,7 @@ export default async function MemberDirectoryPage({
           ))}
         </div>
       )}
-    </div>
+      </div>
+    </SearchFilterGroup>
   );
 }

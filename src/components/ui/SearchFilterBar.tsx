@@ -2,12 +2,11 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Search } from "@/components/icons";
+import { usePathname } from "next/navigation";
+import { Search, X } from "@/components/icons";
 import { Button } from "./Button";
 import { buttonStyles } from "./button-styles";
-import { FormField } from "./FormField";
 import { Input } from "./Input";
-import { MobileSheetDialog, useMobileSheet } from "./MobileSheetDialog";
 import { Select, type SelectOption } from "./Select";
 
 export interface SearchFilterSelect {
@@ -36,7 +35,7 @@ export interface SearchFilterHiddenField {
   value: string;
 }
 
-export interface SearchFilterBarProps {
+export interface SearchFilterConfig {
   action: string;
   title: string;
   searchName?: string;
@@ -48,160 +47,37 @@ export interface SearchFilterBarProps {
   checkboxes?: SearchFilterCheckbox[];
   hiddenFields?: SearchFilterHiddenField[];
   resetHref: string;
-  mode: "trigger-only" | "desktop-inline";
-  triggerVariant?: "dark" | "light";
-  triggerClassName?: string;
   submitLabel?: string;
 }
 
-function SheetSearchForm({
-  formKey,
-  action,
-  hiddenFields,
-  reactId,
-  searchName,
-  searchLabel,
-  searchValue,
-  searchPlaceholder,
-  selects,
-  textInputs,
-  checkboxes,
-  submitLabel,
-  activeCount,
-  resetHref,
-}: {
-  formKey: string;
-  action: string;
-  hiddenFields: SearchFilterHiddenField[];
-  reactId: string;
-  searchName: string;
-  searchLabel: string;
-  searchValue: string;
-  searchPlaceholder: string;
-  selects: SearchFilterSelect[];
-  textInputs: SearchFilterTextInput[];
-  checkboxes: SearchFilterCheckbox[];
-  submitLabel: string;
+interface SearchFilterContextValue {
+  open: boolean;
+  toggle: () => void;
+  close: () => void;
   activeCount: number;
-  resetHref: string;
-}) {
-  const sheet = useMobileSheet();
-  const closeSheet = () => sheet?.close();
-
-  return (
-    <form
-      key={formKey}
-      method="GET"
-      action={action}
-      onSubmit={closeSheet}
-      className="space-y-3.5"
-    >
-      {hiddenFields.map((field) =>
-        field.value ? (
-          <input
-            key={field.name}
-            type="hidden"
-            name={field.name}
-            value={field.value}
-          />
-        ) : null,
-      )}
-
-      <FormField id={`${reactId}-sheet-q`} label={searchLabel}>
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-muted"
-            aria-hidden="true"
-          />
-          <Input
-            id={`${reactId}-sheet-q`}
-            name={searchName}
-            type="search"
-            autoFocus
-            defaultValue={searchValue}
-            placeholder={searchPlaceholder}
-            autoCorrect="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="search"
-            className="pl-10"
-          />
-        </div>
-      </FormField>
-
-      {selects.map((sel) => (
-        <FormField
-          key={sel.name}
-          id={`${reactId}-sheet-${sel.name}`}
-          label={sel.label}
-        >
-          <Select
-            id={`${reactId}-sheet-${sel.name}`}
-            name={sel.name}
-            defaultValue={sel.value}
-            options={sel.options}
-          />
-        </FormField>
-      ))}
-
-      {textInputs.map((input) => (
-        <FormField
-          key={input.name}
-          id={`${reactId}-sheet-${input.name}`}
-          label={input.label}
-        >
-          <Input
-            id={`${reactId}-sheet-${input.name}`}
-            name={input.name}
-            type="text"
-            defaultValue={input.value}
-            placeholder={input.placeholder}
-          />
-        </FormField>
-      ))}
-
-      {checkboxes.map((cb) => (
-        <label
-          key={cb.name}
-          htmlFor={`${reactId}-sheet-${cb.name}`}
-          className="inline-flex min-h-11 w-full cursor-pointer select-none items-center gap-2.5 rounded-xl border border-border bg-soft/40 px-3 py-2 text-sm font-medium text-[#1C4425]"
-        >
-          <input
-            id={`${reactId}-sheet-${cb.name}`}
-            name={cb.name}
-            type="checkbox"
-            value={cb.value ?? "1"}
-            defaultChecked={cb.checked}
-            className="size-5 cursor-pointer rounded border-border accent-[#D64215]"
-          />
-          <span>{cb.label}</span>
-        </label>
-      ))}
-
-      <div className="flex flex-col gap-2 pt-1">
-        <Button type="submit" variant="primary" pill fullWidth>
-          <Search className="size-4 shrink-0" aria-hidden="true" />
-          <span>{submitLabel}</span>
-        </Button>
-        {activeCount > 0 && (
-          <Link
-            href={resetHref}
-            onClick={closeSheet}
-            className={buttonStyles({
-              variant: "outline",
-              pill: true,
-              fullWidth: true,
-            })}
-          >
-            Reset Filters
-          </Link>
-        )}
-      </div>
-    </form>
-  );
+  panelId: string;
+  config: SearchFilterConfig;
 }
 
-export function SearchFilterBar({
+const SearchFilterContext = React.createContext<SearchFilterContextValue | null>(
+  null,
+);
+
+function useSearchFilterContext() {
+  const ctx = React.useContext(SearchFilterContext);
+  if (!ctx) {
+    throw new Error(
+      "SearchToggleButton and SearchFilterPanel must be rendered inside SearchFilterGroup.",
+    );
+  }
+  return ctx;
+}
+
+export interface SearchFilterGroupProps extends SearchFilterConfig {
+  children: React.ReactNode;
+}
+
+export function SearchFilterGroup({
   action,
   title,
   searchName = "q",
@@ -213,18 +89,163 @@ export function SearchFilterBar({
   checkboxes = [],
   hiddenFields = [],
   resetHref,
-  mode,
-  triggerVariant = "light",
-  triggerClassName = "",
   submitLabel = "Search",
-}: SearchFilterBarProps) {
-  const reactId = React.useId().replace(/:/g, "");
+  children,
+}: SearchFilterGroupProps) {
+  const pathname = usePathname() ?? "";
+  const panelId = `search-panel-${React.useId().replace(/:/g, "")}`;
+  const [openForPathname, setOpenForPathname] = React.useState<string | null>(
+    null,
+  );
+  const open = openForPathname === pathname;
 
   const activeCount =
     (searchValue.trim() ? 1 : 0) +
     selects.filter((s) => Boolean(s.value)).length +
     textInputs.filter((t) => Boolean(t.value.trim())).length +
     checkboxes.filter((c) => c.checked).length;
+
+  const toggle = React.useCallback(() => {
+    setOpenForPathname((prev) => (prev === pathname ? null : pathname));
+  }, [pathname]);
+
+  const close = React.useCallback(() => {
+    setOpenForPathname(null);
+  }, []);
+
+  const value = React.useMemo<SearchFilterContextValue>(
+    () => ({
+      open,
+      toggle,
+      close,
+      activeCount,
+      panelId,
+      config: {
+        action,
+        title,
+        searchName,
+        searchValue,
+        searchPlaceholder,
+        searchLabel,
+        selects,
+        textInputs,
+        checkboxes,
+        hiddenFields,
+        resetHref,
+        submitLabel,
+      },
+    }),
+    [
+      open,
+      toggle,
+      close,
+      activeCount,
+      panelId,
+      action,
+      title,
+      searchName,
+      searchValue,
+      searchPlaceholder,
+      searchLabel,
+      selects,
+      textInputs,
+      checkboxes,
+      hiddenFields,
+      resetHref,
+      submitLabel,
+    ],
+  );
+
+  return (
+    <SearchFilterContext.Provider value={value}>
+      {children}
+    </SearchFilterContext.Provider>
+  );
+}
+
+export interface SearchToggleButtonProps {
+  variant?: "dark" | "light";
+  className?: string;
+}
+
+export function SearchToggleButton({
+  variant = "light",
+  className = "",
+}: SearchToggleButtonProps) {
+  const { open, toggle, activeCount, panelId, config } = useSearchFilterContext();
+
+  const variantClasses =
+    variant === "dark"
+      ? "border border-white/20 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white"
+      : "border border-border bg-surface text-ink hover:bg-soft";
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-expanded={open}
+      aria-controls={panelId}
+      aria-label={
+        open
+          ? `Close ${config.title}`
+          : activeCount > 0
+            ? `${config.title} (${activeCount} active)`
+            : config.title
+      }
+      className={[
+        "relative inline-flex size-11 min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl transition-colors cursor-pointer sm:hidden",
+        variantClasses,
+        className,
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {open ? (
+        <X className="size-5 shrink-0" aria-hidden="true" />
+      ) : (
+        <Search className="size-5 shrink-0" aria-hidden="true" />
+      )}
+      {activeCount > 0 && !open && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-1 -right-1 inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#D64215] px-1 text-[10px] font-bold leading-none text-white shadow-xs ring-2 ring-white"
+        >
+          {activeCount > 9 ? "9+" : activeCount}
+        </span>
+      )}
+    </button>
+  );
+}
+
+export interface SearchFilterPanelProps {
+  className?: string;
+}
+
+export function SearchFilterPanel({ className = "" }: SearchFilterPanelProps) {
+  const { open, close, activeCount, panelId, config } = useSearchFilterContext();
+  const reactId = React.useId().replace(/:/g, "");
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+
+  React.useEffect(() => {
+    if (open) {
+      searchInputRef.current?.focus();
+    }
+  }, [open]);
+
+  const {
+    action,
+    title,
+    searchName = "q",
+    searchValue,
+    searchPlaceholder,
+    searchLabel,
+    selects = [],
+    textInputs = [],
+    checkboxes = [],
+    hiddenFields = [],
+    resetHref,
+    submitLabel = "Search",
+  } = config;
 
   const formKey = [
     searchValue,
@@ -233,42 +254,6 @@ export function SearchFilterBar({
     ...checkboxes.map((c) => `${c.name}:${c.checked ? "1" : "0"}`),
     ...hiddenFields.map((h) => `${h.name}:${h.value}`),
   ].join("|");
-
-  if (mode === "trigger-only") {
-    const defaultTriggerStyle =
-      triggerVariant === "dark"
-        ? "size-11 border border-white/20 bg-white/10 text-white hover:bg-white/20 focus-visible:outline-white"
-        : "size-11 border border-border bg-surface text-ink hover:bg-soft";
-
-    return (
-      <MobileSheetDialog
-        title={title}
-        triggerLabel={activeCount > 0 ? `${title} (${activeCount} active)` : title}
-        triggerContent={<Search className="size-5 shrink-0" aria-hidden="true" />}
-        triggerClassName={[defaultTriggerStyle, triggerClassName]
-          .filter(Boolean)
-          .join(" ")}
-        badgeCount={activeCount}
-      >
-        <SheetSearchForm
-          formKey={formKey}
-          action={action}
-          hiddenFields={hiddenFields}
-          reactId={reactId}
-          searchName={searchName}
-          searchLabel={searchLabel}
-          searchValue={searchValue}
-          searchPlaceholder={searchPlaceholder}
-          selects={selects}
-          textInputs={textInputs}
-          checkboxes={checkboxes}
-          submitLabel={submitLabel}
-          activeCount={activeCount}
-          resetHref={resetHref}
-        />
-      </MobileSheetDialog>
-    );
-  }
 
   const totalColumns = 2 + selects.length + textInputs.length;
   const gridColsClass =
@@ -279,12 +264,19 @@ export function SearchFilterBar({
         : "sm:grid-cols-[1fr_auto]";
 
   return (
-    <search aria-label={title} className="hidden sm:block">
+    <search
+      id={panelId}
+      aria-label={title}
+      className={[open ? "block" : "hidden sm:block", className]
+        .filter(Boolean)
+        .join(" ")}
+    >
       <form
         key={formKey}
         method="GET"
         action={action}
-        className="space-y-3 rounded-2xl border border-[#DCE7D8] bg-white p-4 shadow-xs sm:p-5"
+        onSubmit={() => close()}
+        className="space-y-3 rounded-2xl border border-[#DCE7D8] bg-white p-3.5 shadow-xs sm:p-5"
       >
         {hiddenFields.map((field) =>
           field.value ? (
@@ -297,7 +289,7 @@ export function SearchFilterBar({
           ) : null,
         )}
 
-        <div className={`grid grid-cols-1 gap-3 ${gridColsClass} sm:items-end`}>
+        <div className={`grid grid-cols-1 gap-2.5 sm:gap-3 ${gridColsClass} sm:items-end`}>
           <div className={totalColumns >= 4 ? "sm:col-span-2 lg:col-span-1" : "min-w-0"}>
             <label htmlFor={`${reactId}-inline-q`} className="sr-only">
               {searchLabel}
@@ -308,6 +300,7 @@ export function SearchFilterBar({
                 aria-hidden="true"
               />
               <Input
+                ref={searchInputRef}
                 id={`${reactId}-inline-q`}
                 name={searchName}
                 type="search"
@@ -353,13 +346,20 @@ export function SearchFilterBar({
           ))}
 
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="submit" variant="primary" pill size="sm">
+            <Button
+              type="submit"
+              variant="primary"
+              pill
+              size="sm"
+              className="flex-1 sm:flex-none"
+            >
               <Search className="size-4 shrink-0" aria-hidden="true" />
               <span>{submitLabel}</span>
             </Button>
             {activeCount > 0 && (
               <Link
                 href={resetHref}
+                onClick={close}
                 className={buttonStyles({
                   variant: "outline",
                   pill: true,

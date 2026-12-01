@@ -8,7 +8,6 @@ export * from "./FeatureGateNotice";
 export * from "./FormField";
 export { Illustration, type IllustrationProps } from "./Illustration";
 export * from "./Input";
-export * from "./MobileSheetDialog";
 export * from "./Pagination";
 export * from "./PasswordInput";
 export * from "./ResponsiveTable";

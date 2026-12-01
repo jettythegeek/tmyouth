@@ -20,7 +20,9 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  SearchFilterBar,
+  SearchFilterGroup,
+  SearchFilterPanel,
+  SearchToggleButton,
   StickerBadge,
 } from "@/components/ui";
 import { BUSINESS_CATEGORY_LABELS } from "@/lib/format";
@@ -230,91 +232,80 @@ export default async function MarketplacePage({
 
   return (
     <PublicShell {...shellData}>
-      <div className="mx-auto max-w-7xl space-y-4 px-3 py-3.5 sm:space-y-6 sm:px-6 sm:py-8">
-        {/* Compact Mobile App Header / Desktop Hero */}
-        <header className="relative overflow-hidden rounded-2xl border border-[#DCE7D8] bg-gradient-to-br from-[#F1F8E7] via-[#E5F0D5] to-[#FFF4EE] px-4 py-3 sm:rounded-3xl sm:p-7">
-          {/* Mobile 1-Row App Top Bar */}
-          <div className="flex items-center justify-between gap-2 sm:hidden">
-            <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-[#1C4425]">
-              Marketplace
-            </h1>
-            <div className="flex shrink-0 items-center gap-2">
-              <SearchFilterBar
-                mode="trigger-only"
-                triggerVariant="light"
-                action="/marketplace"
-                title="Search Marketplace"
-                searchValue={q}
-                searchPlaceholder="Business name, tailoring, catering..."
-                searchLabel="Search businesses or services"
-                hiddenFields={category ? [{ name: "category", value: category }] : []}
-                resetHref={resetHref}
-                submitLabel="Search"
-              />
-              <Link
-                href="/member/businesses"
-                aria-label="List your business"
-                className="inline-flex size-11 items-center justify-center rounded-xl bg-[#D64215] text-white transition-colors hover:bg-[#B8350E] focus-visible:outline-[#1C4425]"
-              >
-                <Plus className="size-5 shrink-0" aria-hidden="true" />
-              </Link>
-            </div>
-          </div>
-
-          {/* Desktop Hero */}
-          <div className="relative hidden gap-6 sm:grid lg:grid-cols-[1fr_auto] lg:items-center">
-            <div className="min-w-0 space-y-3">
-              <StickerBadge
-                variant="orange"
-                tilt="left"
-                className="bg-[#D64215] text-white"
-              >
-                Buy Youth Local
-              </StickerBadge>
-
-              <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1C4425] lg:text-4xl">
-                Youth Marketplace
+      <SearchFilterGroup
+        action="/marketplace"
+        title="Search Marketplace"
+        searchValue={q}
+        searchPlaceholder="Business name, tailoring, catering, repairs..."
+        searchLabel="Search businesses or services"
+        hiddenFields={category ? [{ name: "category", value: category }] : []}
+        resetHref={resetHref}
+        submitLabel="Search"
+      >
+        <div className="mx-auto max-w-7xl space-y-4 px-3 py-3.5 sm:space-y-6 sm:px-6 sm:py-8">
+          {/* Compact Mobile App Header / Desktop Hero */}
+          <header className="relative overflow-hidden rounded-2xl border border-[#DCE7D8] bg-gradient-to-br from-[#F1F8E7] via-[#E5F0D5] to-[#FFF4EE] px-4 py-3 sm:rounded-3xl sm:p-7">
+            {/* Mobile 1-Row App Top Bar */}
+            <div className="flex items-center justify-between gap-2 sm:hidden">
+              <h1 className="min-w-0 truncate font-display text-xl font-extrabold tracking-tight text-[#1C4425]">
+                Marketplace
               </h1>
-
-              <p className="max-w-2xl font-sans text-sm leading-relaxed text-[#385346] sm:text-base">
-                Support verified youth entrepreneurs, artisans, and service providers
-                across Trademore Estate &amp; Abia State.
-              </p>
-
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link href="/member/businesses" className={ORANGE_CTA_CLASSES}>
-                  <PlusCircle className="size-4 shrink-0" aria-hidden="true" />
-                  <span>List Your Business</span>
+              <div className="flex shrink-0 items-center gap-2">
+                <SearchToggleButton variant="light" />
+                <Link
+                  href="/member/businesses"
+                  aria-label="List your business"
+                  className="inline-flex size-11 items-center justify-center rounded-xl bg-[#D64215] text-white transition-colors hover:bg-[#B8350E] focus-visible:outline-[#1C4425]"
+                >
+                  <Plus className="size-5 shrink-0" aria-hidden="true" />
                 </Link>
               </div>
             </div>
 
-            <div className="hidden lg:block">
-              <div className="w-48 overflow-hidden rounded-2xl border border-[#DCE7D8] bg-white p-2 shadow-sm">
-                <Image
-                  src="/illustrations/hub-marketplace.jpg"
-                  alt=""
-                  width={360}
-                  height={270}
-                  className="h-auto w-full rounded-xl object-cover"
-                />
+            {/* Desktop Hero */}
+            <div className="relative hidden gap-6 sm:grid lg:grid-cols-[1fr_auto] lg:items-center">
+              <div className="min-w-0 space-y-3">
+                <StickerBadge
+                  variant="orange"
+                  tilt="left"
+                  className="bg-[#D64215] text-white"
+                >
+                  Buy Youth Local
+                </StickerBadge>
+
+                <h1 className="font-display text-3xl font-extrabold tracking-tight text-[#1C4425] lg:text-4xl">
+                  Youth Marketplace
+                </h1>
+
+                <p className="max-w-2xl font-sans text-sm leading-relaxed text-[#385346] sm:text-base">
+                  Support verified youth entrepreneurs, artisans, and service providers
+                  across Trademore Estate &amp; Abia State.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link href="/member/businesses" className={ORANGE_CTA_CLASSES}>
+                    <PlusCircle className="size-4 shrink-0" aria-hidden="true" />
+                    <span>List Your Business</span>
+                  </Link>
+                </div>
+              </div>
+
+              <div className="hidden lg:block">
+                <div className="w-48 overflow-hidden rounded-2xl border border-[#DCE7D8] bg-white p-2 shadow-sm">
+                  <Image
+                    src="/illustrations/hub-marketplace.jpg"
+                    alt=""
+                    width={360}
+                    height={270}
+                    className="h-auto w-full rounded-xl object-cover"
+                  />
+                </div>
               </div>
             </div>
-          </div>
-        </header>
+          </header>
 
-        <div className="space-y-3 sm:space-y-4">
-          <SearchFilterBar
-            mode="desktop-inline"
-            action="/marketplace"
-            title="Search marketplace businesses"
-            searchValue={q}
-            searchPlaceholder="Business name, tailoring, catering, repairs..."
-            searchLabel="Search businesses or services"
-            hiddenFields={category ? [{ name: "category", value: category }] : []}
-            resetHref={resetHref}
-            submitLabel="Search"
-          />
+          <div className="space-y-3 sm:space-y-4">
+            <SearchFilterPanel />
 
           <nav aria-label="Business categories" className="min-w-0">
             <div
@@ -437,7 +428,8 @@ export default async function MarketplacePage({
             ))}
           </div>
         )}
-      </div>
+        </div>
+      </SearchFilterGroup>
     </PublicShell>
   );
 }

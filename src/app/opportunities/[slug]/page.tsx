@@ -332,16 +332,6 @@ export default async function OpportunityDetailPage({
             <ArrowLeft className="size-4 shrink-0" aria-hidden="true" />
             <span>Back to All Opportunities</span>
           </Link>
-
-          <Link
-            href="/member/opportunities"
-            className={buttonStyles({
-              variant: "secondary",
-              className: "w-full sm:w-auto",
-            })}
-          >
-            <span>Submit an Opportunity</span>
-          </Link>
         </div>
       </div>
     </PublicShell>

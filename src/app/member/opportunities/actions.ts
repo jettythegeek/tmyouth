@@ -48,14 +48,10 @@ export async function submitOpportunityAction(
   const ctx = await requireAuth("/member/opportunities");
   const supabase = await createClient();
 
-  if (
-    !ctx.isVerifiedMember &&
-    !ctx.permissions.includes("opportunities.moderate")
-  ) {
+  if (!ctx.permissions.includes("opportunities.moderate")) {
     return {
       status: "error",
-      message:
-        "Only verified TPYA members can submit opportunities for moderation.",
+      message: "Opportunities can only be created by TPYA administrators.",
     };
   }
 

@@ -11,7 +11,9 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  SearchFilterBar,
+  SearchFilterGroup,
+  SearchFilterPanel,
+  SearchToggleButton,
   buttonStyles,
 } from "@/components/ui";
 
@@ -76,57 +78,44 @@ export default async function MemberAnnouncementsPage({
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
-      <MemberPageHeader
-        title="Announcements"
-        description="Official TPYA notices, estate updates, and verified member circulars."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/member/dashboard" },
-          { label: "Announcements" },
-        ]}
-        actions={
-          <SearchFilterBar
-            mode="trigger-only"
-            triggerClassName="sm:hidden"
-            action="/member/announcements"
-            title="Filter Announcements"
-            searchValue={searchQuery}
-            searchPlaceholder="Search notices..."
-            searchLabel="Search announcements"
-            selects={filterSelects}
-            resetHref="/member/announcements"
-            submitLabel="Apply"
-          />
-        }
-      />
+    <SearchFilterGroup
+      action="/member/announcements"
+      title="Filter Announcements"
+      searchValue={searchQuery}
+      searchPlaceholder="Search notices..."
+      searchLabel="Search announcements"
+      selects={filterSelects}
+      resetHref="/member/announcements"
+      submitLabel="Filter"
+    >
+      <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
+        <MemberPageHeader
+          title="Announcements"
+          description="Official TPYA notices, estate updates, and verified member circulars."
+          breadcrumbs={[
+            { label: "Dashboard", href: "/member/dashboard" },
+            { label: "Announcements" },
+          ]}
+          actions={<SearchToggleButton variant="light" />}
+        />
 
-      {!ctx.isVerifiedMember && (
-        <Card className="border-gold/45 bg-[#fcf8ee]">
-          <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-xs sm:text-sm text-ink">
-              You are viewing public announcements. Members-only circulars unlock automatically once your membership is verified.
-            </p>
-            <Link
-              href="/member/membership"
-              className={buttonStyles({ variant: "outline", size: "sm", className: "shrink-0" })}
-            >
-              Membership Status
-            </Link>
-          </CardContent>
-        </Card>
-      )}
+        <SearchFilterPanel />
 
-      <SearchFilterBar
-        mode="desktop-inline"
-        action="/member/announcements"
-        title="Filter announcements"
-        searchValue={searchQuery}
-        searchPlaceholder="Search notices..."
-        searchLabel="Search announcements"
-        selects={filterSelects}
-        resetHref="/member/announcements"
-        submitLabel="Filter"
-      />
+        {!ctx.isVerifiedMember && (
+          <Card className="border-gold/45 bg-[#fcf8ee]">
+            <CardContent className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs sm:text-sm text-ink">
+                You are viewing public announcements. Members-only circulars unlock automatically once your membership is verified.
+              </p>
+              <Link
+                href="/member/membership"
+                className={buttonStyles({ variant: "outline", size: "sm", className: "shrink-0" })}
+              >
+                Membership Status
+              </Link>
+            </CardContent>
+          </Card>
+        )}
 
       {hasFilters && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:hidden">
@@ -200,6 +189,7 @@ export default async function MemberAnnouncementsPage({
           })}
         </div>
       )}
-    </div>
+      </div>
+    </SearchFilterGroup>
   );
 }

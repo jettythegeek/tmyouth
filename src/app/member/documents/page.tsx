@@ -15,7 +15,9 @@ import {
   CardTitle,
   EmptyState,
   FeatureGateNotice,
-  SearchFilterBar,
+  SearchFilterGroup,
+  SearchFilterPanel,
+  SearchToggleButton,
   buttonStyles,
 } from "@/components/ui";
 
@@ -140,41 +142,28 @@ export default async function MemberDocumentsPage({
   ];
 
   return (
-    <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
-      <MemberPageHeader
-        title="Documents"
-        description="Browse approved minutes, policies, and association governance files."
-        breadcrumbs={[
-          { label: "Dashboard", href: "/member/dashboard" },
-          { label: "Documents" },
-        ]}
-        actions={
-          <SearchFilterBar
-            mode="trigger-only"
-            triggerClassName="sm:hidden"
-            action="/member/documents"
-            title="Filter Documents"
-            searchValue={q}
-            searchPlaceholder="Search document titles..."
-            searchLabel="Search documents"
-            selects={filterSelects}
-            resetHref="/member/documents"
-            submitLabel="Apply"
-          />
-        }
-      />
+    <SearchFilterGroup
+      action="/member/documents"
+      title="Filter Documents"
+      searchValue={q}
+      searchPlaceholder="Search document titles..."
+      searchLabel="Search documents"
+      selects={filterSelects}
+      resetHref="/member/documents"
+      submitLabel="Filter"
+    >
+      <div className="mx-auto max-w-4xl space-y-4 sm:space-y-6">
+        <MemberPageHeader
+          title="Documents"
+          description="Browse approved minutes, policies, and association governance files."
+          breadcrumbs={[
+            { label: "Dashboard", href: "/member/dashboard" },
+            { label: "Documents" },
+          ]}
+          actions={<SearchToggleButton variant="light" />}
+        />
 
-      <SearchFilterBar
-        mode="desktop-inline"
-        action="/member/documents"
-        title="Filter documents"
-        searchValue={q}
-        searchPlaceholder="Search document titles..."
-        searchLabel="Search documents"
-        selects={filterSelects}
-        resetHref="/member/documents"
-        submitLabel="Filter"
-      />
+        <SearchFilterPanel />
 
       {hasFilters && (
         <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-xs sm:hidden">
@@ -307,6 +296,7 @@ export default async function MemberDocumentsPage({
           })}
         </div>
       )}
-    </div>
+      </div>
+    </SearchFilterGroup>
   );
 }
