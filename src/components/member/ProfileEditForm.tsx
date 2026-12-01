@@ -410,7 +410,7 @@ export function ProfileEditForm({
         <CardHeader>
           <CardTitle>Private Contact &amp; Estate Residency Details</CardTitle>
           <CardDescription>
-            Protected under NDPA privacy controls — never exposed in the public directory.
+            Your contact details and Trademore Estate address.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

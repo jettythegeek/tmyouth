@@ -599,12 +599,6 @@ export function RegistrationSteps({
           </h2>
         </div>
 
-        <div className="rounded-2xl border border-[#DCE8CB] bg-[#F1F8E7]/75 px-4 py-3 text-xs text-[#385147] sm:text-sm">
-          <strong className="text-[#1C4425]">NDPA Private Residency:</strong> Your
-          street name, house number, and emergency contact are visible only to
-          authorised TPYA officers — never shown in public directories.
-        </div>
-
         <FormField
           id="reg-street"
           label="Street Name (Trademore Estate, Ubani)"

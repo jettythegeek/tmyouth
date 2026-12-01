@@ -151,12 +151,6 @@ export default async function VerifyMembershipCardPage({
                   </dd>
                 </div>
               </dl>
-
-              <p className="text-xs leading-relaxed text-[#14532d]/85">
-                To protect member privacy under the NDPA, personal contact and
-                residential address details are never displayed during public
-                verification.
-              </p>
             </CardContent>
               </Card>
             </CardTilt>

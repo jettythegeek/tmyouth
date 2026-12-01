@@ -96,28 +96,41 @@ export default async function MemberDirectoryPage({
   const skillFilter = params.skill?.trim() || "";
 
   // NEVER query member_private_details; select only directory-safe columns
-  const [{ data: rawProfiles }, { data: memberSkills }, { data: allSkills }] =
-    await Promise.all([
-      supabase
-        .from("member_profiles")
-        .select(
-          "id, full_name, username, academic_level, social_link, avatar_url, occupation, employment_status, industry, education_qualification, bio, interests, committee_interests, owns_business, directory_opt_in, show_email_in_directory, show_phone_in_directory, membership_status",
-        )
-        .eq("directory_opt_in", true)
-        .eq("membership_status", "verified")
-        .order("full_name", { ascending: true }),
-      supabase
-        .from("member_skills")
-        .select("user_id, skill_id, skills (id, name, category)"),
-      supabase
-        .from("skills")
-        .select("id, name, category")
-        .order("name", { ascending: true }),
-    ]);
+  const [
+    { data: rawProfiles },
+    { data: memberSkills },
+    { data: allSkills },
+    { data: superAdminAssignments },
+  ] = await Promise.all([
+    supabase
+      .from("member_profiles")
+      .select(
+        "id, full_name, username, academic_level, social_link, avatar_url, occupation, employment_status, industry, education_qualification, bio, interests, committee_interests, owns_business, directory_opt_in, show_email_in_directory, show_phone_in_directory, membership_status",
+      )
+      .eq("directory_opt_in", true)
+      .eq("membership_status", "verified")
+      .order("full_name", { ascending: true }),
+    supabase
+      .from("member_skills")
+      .select("user_id, skill_id, skills (id, name, category)"),
+    supabase
+      .from("skills")
+      .select("id, name, category")
+      .order("name", { ascending: true }),
+    supabase
+      .from("role_assignments")
+      .select("user_id, roles!inner(slug)")
+      .eq("roles.slug", "super_admin")
+      .is("revoked_at", null),
+  ]);
 
-  const safeProfiles = (rawProfiles ?? []).map((row) =>
-    stripPrivateProfileFields(row),
+  const superAdminIds = new Set(
+    (superAdminAssignments ?? []).map((row) => row.user_id),
   );
+
+  const safeProfiles = (rawProfiles ?? [])
+    .filter((row) => !superAdminIds.has(row.id))
+    .map((row) => stripPrivateProfileFields(row));
 
   const skillsByUser = new Map<string, { id: string; name: string }[]>();
   for (const ms of memberSkills ?? []) {

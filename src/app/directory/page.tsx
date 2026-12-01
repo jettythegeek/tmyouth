@@ -101,28 +101,43 @@ export default async function PublicDirectoryPage({
   const skillFilter = params.skill?.trim() || "";
 
   // NEVER query member_private_details; select strictly directory-safe public columns
-  const [{ data: rawProfiles }, { data: memberSkills }, { data: allSkills }] =
-    await Promise.all([
-      supabase
-        .from("member_profiles")
-        .select(
-          "id, full_name, username, academic_level, social_link, avatar_url, occupation, employment_status, industry, education_qualification, bio, interests, committee_interests, owns_business, directory_opt_in, membership_status",
-        )
-        .eq("directory_opt_in", true)
-        .eq("membership_status", "verified")
-        .order("full_name", { ascending: true }),
-      supabase
-        .from("member_skills")
-        .select("user_id, skill_id, skills (id, name, category)"),
-      supabase
-        .from("skills")
-        .select("id, name, category")
-        .order("name", { ascending: true }),
-    ]);
+  const [
+    { data: rawProfiles },
+    { data: memberSkills },
+    { data: allSkills },
+    { data: superAdminAssignments },
+  ] = await Promise.all([
+    supabase
+      .from("member_profiles")
+      .select(
+        "id, full_name, username, academic_level, social_link, avatar_url, occupation, employment_status, industry, education_qualification, bio, interests, committee_interests, owns_business, directory_opt_in, membership_status",
+      )
+      .eq("directory_opt_in", true)
+      .eq("membership_status", "verified")
+      .order("full_name", { ascending: true }),
+    supabase
+      .from("member_skills")
+      .select("user_id, skill_id, skills (id, name, category)"),
+    supabase
+      .from("skills")
+      .select("id, name, category")
+      .order("name", { ascending: true }),
+    shellData.user
+      ? supabase
+          .from("role_assignments")
+          .select("user_id, roles!inner(slug)")
+          .eq("roles.slug", "super_admin")
+          .is("revoked_at", null)
+      : Promise.resolve({ data: [] }),
+  ]);
 
-  const safeProfiles = (rawProfiles ?? []).map((row) =>
-    stripPrivateProfileFields(row),
+  const superAdminIds = new Set(
+    (superAdminAssignments ?? []).map((row) => row.user_id),
   );
+
+  const safeProfiles = (rawProfiles ?? [])
+    .filter((row) => !superAdminIds.has(row.id))
+    .map((row) => stripPrivateProfileFields(row));
 
   const skillsByUser = new Map<string, { id: string; name: string }[]>();
   for (const ms of memberSkills ?? []) {
@@ -494,14 +509,6 @@ export default async function PublicDirectoryPage({
               </RevealGroup>
             </div>
           )}
-
-          {/* NDPA Privacy Notice */}
-          <div className="rounded-2xl border border-[#DCE8CB] bg-white/80 px-4 py-3 text-xs leading-relaxed text-[#385147] sm:px-5 sm:text-sm">
-            <strong className="text-[#1C4425]">NDPA Privacy Protection:</strong>{" "}
-            Only verified TPYA members who explicitly opted in appear in this
-            directory. Private phone numbers, email addresses, and estate street
-            or house numbers are never exposed publicly.
-          </div>
         </div>
       </div>
     </PublicShell>

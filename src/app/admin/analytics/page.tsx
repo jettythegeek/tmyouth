@@ -15,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
   EmptyState,
-  ToastBanner,
 } from "@/components/ui";
 import { AccessDeniedPanel, AdminPageHeader } from "@/components/admin";
 import { AnimatedNumber, RevealGroup } from "@/components/animate-ui";
@@ -226,12 +225,6 @@ export default async function AdminAnalyticsPage() {
           </Card>
         ))}
       </section>
-
-      <ToastBanner
-        variant="info"
-        title="NDPA Small-Cohort Protection Active"
-        message={`To prevent re-identification of individuals in small estate segments, any non-zero cohort smaller than ${MIN_ANALYTICS_COHORT_SIZE} members is automatically suppressed from display.`}
-      />
 
       {!canReadMembers ? (
         <EmptyState
