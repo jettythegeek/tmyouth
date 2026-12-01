@@ -479,9 +479,107 @@ export async function publishFinancialReportAction(formData: FormData) {
   });
 
   revalidatePath("/admin/finance");
+  revalidatePath("/member/payments");
   redirect(
     buildAdminRedirectUrl("/admin/finance", {
       success: "Financial report published.",
+    }),
+  );
+}
+
+export async function assignPaymentObligationsAction(formData: FormData) {
+  const ctx = await requireFinanceManagerAndFlag();
+  const scheduleId = String(formData.get("schedule_id") ?? "").trim();
+
+  if (!scheduleId) {
+    redirect(
+      buildAdminRedirectUrl("/admin/finance", {
+        error: "Dues schedule ID is required.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { data: schedule } = await supabase
+    .from("dues_schedules")
+    .select("id, title, amount_ngn, due_date, is_active")
+    .eq("id", scheduleId)
+    .maybeSingle();
+
+  if (!schedule) {
+    redirect(
+      buildAdminRedirectUrl("/admin/finance", {
+        error: "Dues schedule not found.",
+      }),
+    );
+  }
+
+  const [{ data: activeMembers }, { data: existingObligations }] =
+    await Promise.all([
+      supabase
+        .from("member_profiles")
+        .select("id")
+        .eq("membership_status", "verified"),
+      supabase
+        .from("payment_obligations")
+        .select("user_id")
+        .eq("schedule_id", schedule.id),
+    ]);
+
+  const alreadyAssigned = new Set(
+    (existingObligations ?? []).map((o) => o.user_id),
+  );
+  const targetUserIds = (activeMembers ?? [])
+    .map((m) => m.id)
+    .filter((uid) => !alreadyAssigned.has(uid));
+
+  if (targetUserIds.length === 0) {
+    redirect(
+      buildAdminRedirectUrl("/admin/finance", {
+        success: `All active members already have "${schedule.title}" assigned.`,
+      }),
+    );
+  }
+
+  const { error } = await supabase.from("payment_obligations").insert(
+    targetUserIds.map((uid) => ({
+      schedule_id: schedule.id,
+      user_id: uid,
+      amount_ngn: schedule.amount_ngn,
+      due_date: schedule.due_date,
+      status: "unpaid",
+    })),
+  );
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/finance", { error: error.message }));
+  }
+
+  // Notify newly assigned members
+  await supabase.from("notifications").insert(
+    targetUserIds.map((uid) => ({
+      user_id: uid,
+      title: `New Dues Schedule: ${schedule.title}`,
+      body: `A payment obligation of NGN ${Number(schedule.amount_ngn).toLocaleString("en-NG")} has been assigned to your account. Open Dues & Receipts to submit payment.`,
+      category: "system",
+      link_url: "/member/payments",
+    })),
+  );
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "finance.obligations_assigned",
+    entityType: "dues_schedule",
+    entityId: schedule.id,
+    summary: `Assigned "${schedule.title}" to ${targetUserIds.length} active members`,
+    metadata: { assigned_count: targetUserIds.length },
+  });
+
+  revalidatePath("/admin/finance");
+  revalidatePath("/member/payments");
+  redirect(
+    buildAdminRedirectUrl("/admin/finance", {
+      success: `Assigned "${schedule.title}" to ${targetUserIds.length} active member${targetUserIds.length === 1 ? "" : "s"}.`,
     }),
   );
 }

@@ -39,8 +39,10 @@ export default async function MemberWelfarePage() {
           ]}
         />
         <FeatureGateNotice
-          title="Welfare Support Module Is Pending Phase 3 Activation"
-          description="Confidential welfare case intake and tracking will become available once TPYA leadership enables the Welfare Cases module."
+          title="Welfare Support Module Is Currently Paused"
+          description="TPYA leadership has temporarily paused the Welfare Cases module in Settings."
+          phaseLabel="Governance Module"
+          statusLabel="Paused by Admin"
           action={
             <Link
               href="/member/dashboard"

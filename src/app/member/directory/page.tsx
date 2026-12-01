@@ -42,8 +42,10 @@ export default async function MemberDirectoryPage({
           ]}
         />
         <FeatureGateNotice
-          title="Member Directory Is Pending Phase 2 Activation"
-          description="The verified professional member directory will become available once the Committees & Directory module is enabled by TPYA leadership."
+          title="Member Directory Is Currently Paused"
+          description="TPYA leadership has temporarily paused the Committees & Directory module in Settings."
+          phaseLabel="Governance Module"
+          statusLabel="Paused by Admin"
           action={
             <Link
               href="/member/dashboard"

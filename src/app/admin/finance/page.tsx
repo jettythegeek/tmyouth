@@ -27,6 +27,7 @@ import {
 } from "@/components/admin";
 import { AnimatedNumber, RevealGroup } from "@/components/animate-ui";
 import {
+  assignPaymentObligationsAction,
   createDuesScheduleAction,
   createFinancialReportAction,
   publishFinancialReportAction,
@@ -122,6 +123,22 @@ export default async function AdminFinancePage({
       .select("*")
       .order("created_at", { ascending: false }),
   ]);
+
+  const txUserIds = Array.from(
+    new Set(
+      (transactions ?? [])
+        .map((t) => t.user_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const { data: txMembers } =
+    txUserIds.length > 0
+      ? await supabase
+          .from("member_profiles")
+          .select("id, full_name, membership_number")
+          .in("id", txUserIds)
+      : { data: [] };
+  const txMemberMap = new Map((txMembers ?? []).map((m) => [m.id, m]));
 
   const entryTypeById = new Map(
     (allLedgerSummary ?? []).map((e) => [e.id, e.entry_type]),
@@ -389,17 +406,35 @@ export default async function AdminFinancePage({
                       key: "toggle",
                       header: "Action",
                       render: (row: NonNullable<typeof schedules>[number]) => (
-                        <form action={toggleDuesScheduleAction}>
-                          <input type="hidden" name="id" value={row.id} />
-                          <input
-                            type="hidden"
-                            name="next_active"
-                            value={row.is_active ? "false" : "true"}
-                          />
-                          <ActionSubmitButton variant="outline" size="sm">
-                            {row.is_active ? "Pause" : "Activate"}
-                          </ActionSubmitButton>
-                        </form>
+                        <div className="flex flex-wrap gap-2">
+                          <form action={toggleDuesScheduleAction}>
+                            <input type="hidden" name="id" value={row.id} />
+                            <input
+                              type="hidden"
+                              name="next_active"
+                              value={row.is_active ? "false" : "true"}
+                            />
+                            <ActionSubmitButton variant="outline" size="sm">
+                              {row.is_active ? "Pause" : "Activate"}
+                            </ActionSubmitButton>
+                          </form>
+                          {row.is_active && (
+                            <form action={assignPaymentObligationsAction}>
+                              <input
+                                type="hidden"
+                                name="schedule_id"
+                                value={row.id}
+                              />
+                              <ActionSubmitButton
+                                variant="secondary"
+                                size="sm"
+                                confirmMessage={`Assign "${row.title}" (${formatNgn(row.amount_ngn)}) as an obligation to all active TPYA members who don't already have it?`}
+                              >
+                                Assign to Active Members
+                              </ActionSubmitButton>
+                            </form>
+                          )}
+                        </div>
                       ),
                     },
                   ]
@@ -433,17 +468,28 @@ export default async function AdminFinancePage({
               columns={[
                 {
                   key: "ref",
-                  header: "Reference",
-                  render: (row) => (
-                    <div>
-                      <p className="font-semibold text-ink">
-                        {row.provider_reference || row.id.slice(0, 8)}
-                      </p>
-                      <p className="text-xs text-muted">
-                        Provider: {row.provider} · {formatDateTime(row.created_at)}
-                      </p>
-                    </div>
-                  ),
+                  header: "Member & Reference",
+                  render: (row) => {
+                    const payer = row.user_id
+                      ? txMemberMap.get(row.user_id)
+                      : null;
+                    return (
+                      <div>
+                        <p className="font-semibold text-ink">
+                          {payer
+                            ? `${payer.full_name}${payer.membership_number ? ` (${payer.membership_number})` : ""}`
+                            : "Association Payment"}
+                        </p>
+                        <p className="font-mono text-xs text-ink">
+                          {row.provider_reference || row.id.slice(0, 8)}
+                        </p>
+                        <p className="text-xs text-muted">
+                          {row.provider.replaceAll("_", " ")} ·{" "}
+                          {formatDateTime(row.created_at)}
+                        </p>
+                      </div>
+                    );
+                  },
                 },
                 {
                   key: "amount",

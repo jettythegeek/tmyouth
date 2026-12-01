@@ -41,8 +41,10 @@ export default async function MemberPollsPage() {
           ]}
         />
         <FeatureGateNotice
-          title="Community Polls Module Is Pending Phase 3 Activation"
-          description="Consultative community polls will open here once enabled by TPYA leadership. Binding elections remain excluded from this digital poll module."
+          title="Community Polls Module Is Currently Paused"
+          description="TPYA leadership has temporarily paused the Community Polls module in Settings."
+          phaseLabel="Governance Module"
+          statusLabel="Paused by Admin"
           action={
             <Link
               href="/member/dashboard"

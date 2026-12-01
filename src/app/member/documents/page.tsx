@@ -42,8 +42,10 @@ export default async function MemberDocumentsPage({
           ]}
         />
         <FeatureGateNotice
-          title="Document Vault Is Pending Phase 2 Activation"
-          description="Approved minutes, circulars, and governance records will appear here once the Documents module is enabled."
+          title="Document Vault Is Currently Paused"
+          description="TPYA leadership has temporarily paused the Governance Documents module in Settings."
+          phaseLabel="Governance Module"
+          statusLabel="Paused by Admin"
           action={
             <Link
               href="/member/dashboard"
@@ -147,11 +149,15 @@ export default async function MemberDocumentsPage({
           aria-label="Filter by document type"
           options={[
             { value: "", label: "All Types" },
+            { value: "agenda", label: "Agenda" },
             { value: "minutes", label: "Meeting Minutes" },
+            { value: "executive_report", label: "Executive Report" },
+            { value: "resolution", label: "Resolution" },
             { value: "policy", label: "Policy" },
-            { value: "circular", label: "Circular" },
-            { value: "report", label: "Report" },
-            { value: "template", label: "Template" },
+            { value: "committee_report", label: "Committee Report" },
+            { value: "project_update", label: "Project Update" },
+            { value: "handover", label: "Handover Note" },
+            { value: "other", label: "Other" },
           ]}
         />
         <div className="flex flex-col gap-2.5 sm:col-span-3 sm:flex-row sm:flex-wrap sm:items-center">

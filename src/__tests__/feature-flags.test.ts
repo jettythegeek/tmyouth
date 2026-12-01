@@ -7,7 +7,7 @@ import {
 } from "@/lib/feature-flags";
 
 describe("DEFAULT_FEATURE_FLAGS", () => {
-  it("defaults all 6 Phase 2/3 governance modules to false", () => {
+  it("enables all 6 platform governance modules by default", () => {
     const keys: FeatureFlagKey[] = [
       "committees",
       "projects",
@@ -21,13 +21,13 @@ describe("DEFAULT_FEATURE_FLAGS", () => {
       [...keys].sort(),
     );
     for (const key of keys) {
-      expect(DEFAULT_FEATURE_FLAGS[key]).toBe(false);
+      expect(DEFAULT_FEATURE_FLAGS[key]).toBe(true);
     }
   });
 });
 
 describe("parseFeatureFlags", () => {
-  it("safely falls back to all false for null, undefined, arrays, and primitives", () => {
+  it("safely falls back to DEFAULT_FEATURE_FLAGS for null, undefined, arrays, and primitives", () => {
     expect(parseFeatureFlags(null)).toEqual(DEFAULT_FEATURE_FLAGS);
     expect(parseFeatureFlags(undefined)).toEqual(DEFAULT_FEATURE_FLAGS);
     expect(parseFeatureFlags([])).toEqual(DEFAULT_FEATURE_FLAGS);
@@ -37,23 +37,24 @@ describe("parseFeatureFlags", () => {
     expect(parseFeatureFlags(true)).toEqual(DEFAULT_FEATURE_FLAGS);
   });
 
-  it("selectively enables only strictly boolean true flags", () => {
+  it("respects explicit boolean false toggles and ignores non-boolean values", () => {
     const parsed = parseFeatureFlags({
       committees: true,
-      projects: "true", // non-boolean truthy must stay false
-      documents: 1, // non-boolean truthy must stay false
-      welfare_cases: true,
+      projects: "false", // non-boolean falls back to default (true)
+      documents: 0, // non-boolean falls back to default (true)
+      welfare_cases: false,
       dues_and_finance: false,
-      unknown_flag: true,
+      polls: true,
+      unknown_flag: false,
     });
 
     expect(parsed).toEqual({
       committees: true,
-      projects: false,
-      documents: false,
-      welfare_cases: true,
+      projects: true,
+      documents: true,
+      welfare_cases: false,
       dues_and_finance: false,
-      polls: false,
+      polls: true,
     });
   });
 });
@@ -63,6 +64,10 @@ describe("isFeatureEnabled", () => {
     const flags = parseFeatureFlags({
       committees: true,
       polls: true,
+      projects: false,
+      welfare_cases: false,
+      dues_and_finance: false,
+      documents: false,
     });
 
     expect(isFeatureEnabled(flags, "committees")).toBe(true);

@@ -35,8 +35,10 @@ export default async function MemberCommitteesPage() {
           ]}
         />
         <FeatureGateNotice
-          title="Committees Module Is Pending Phase 2 Activation"
-          description="Committee discovery and membership requests will be unlocked once TPYA leadership enables the Committees module."
+          title="Committees Module Is Currently Paused"
+          description="TPYA leadership has temporarily paused the Committees module in Settings."
+          phaseLabel="Governance Module"
+          statusLabel="Paused by Admin"
           action={
             <Link
               href="/member/dashboard"

@@ -10,12 +10,12 @@ export interface FeatureFlags {
 export type FeatureFlagKey = keyof FeatureFlags;
 
 export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
-  committees: false,
-  projects: false,
-  documents: false,
-  welfare_cases: false,
-  dues_and_finance: false,
-  polls: false,
+  committees: true,
+  projects: true,
+  documents: true,
+  welfare_cases: true,
+  dues_and_finance: true,
+  polls: true,
 };
 
 export function parseFeatureFlags(raw: unknown): FeatureFlags {
@@ -24,12 +24,28 @@ export function parseFeatureFlags(raw: unknown): FeatureFlags {
   }
   const obj = raw as Record<string, unknown>;
   return {
-    committees: obj.committees === true,
-    projects: obj.projects === true,
-    documents: obj.documents === true,
-    welfare_cases: obj.welfare_cases === true,
-    dues_and_finance: obj.dues_and_finance === true,
-    polls: obj.polls === true,
+    committees:
+      typeof obj.committees === "boolean"
+        ? obj.committees
+        : DEFAULT_FEATURE_FLAGS.committees,
+    projects:
+      typeof obj.projects === "boolean"
+        ? obj.projects
+        : DEFAULT_FEATURE_FLAGS.projects,
+    documents:
+      typeof obj.documents === "boolean"
+        ? obj.documents
+        : DEFAULT_FEATURE_FLAGS.documents,
+    welfare_cases:
+      typeof obj.welfare_cases === "boolean"
+        ? obj.welfare_cases
+        : DEFAULT_FEATURE_FLAGS.welfare_cases,
+    dues_and_finance:
+      typeof obj.dues_and_finance === "boolean"
+        ? obj.dues_and_finance
+        : DEFAULT_FEATURE_FLAGS.dues_and_finance,
+    polls:
+      typeof obj.polls === "boolean" ? obj.polls : DEFAULT_FEATURE_FLAGS.polls,
   };
 }
 
