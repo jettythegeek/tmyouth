@@ -71,6 +71,18 @@
   initial-value: 0;
 }
 
+@property --tab-fade-start {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --tab-fade-end {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
 @layer base {
   html {
     scroll-padding-top: 5rem;
@@ -642,6 +654,155 @@
   .tpya-skel::after {
     display: none;
   }
+}
+
+/* ==========================================================================
+   Accessible Stretched-Link Directory Card & Scrollable Profile Tabs
+   ========================================================================== */
+.tpya-member-card {
+  container-type: inline-size;
+  transition: border-color 180ms ease-out, box-shadow 180ms ease-out, transform 180ms ease-out;
+}
+
+.tpya-member-card:has(a.card-link) {
+  position: relative;
+}
+
+.tpya-member-card a.card-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.tpya-member-card:has(a.card-link) :is(a:not(.card-link), button) {
+  position: relative;
+  z-index: 1;
+}
+
+.tpya-member-card a.card-link:focus-visible {
+  outline: none;
+}
+
+.tpya-member-card:has(a.card-link:focus-visible) {
+  outline: 2px solid var(--tpya-forest);
+  outline-offset: 2px;
+  border-color: var(--tpya-forest);
+}
+
+.tpya-member-card:has(a.card-link:hover) {
+  border-color: rgb(28 68 37 / 0.35);
+  box-shadow: 0 12px 28px -8px rgb(28 68 37 / 0.14);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tpya-member-card:has(a.card-link:hover) {
+    transform: translateY(-2px);
+  }
+}
+
+.tpya-profile-tablist {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  scroll-snap-type: inline proximity;
+  --fade-size: 2.25rem;
+  scroll-padding-inline: var(--fade-size);
+  --fade-dir: right;
+  --fade-start-pos: 0;
+  --fade-end-pos: 100%;
+  transition: --tab-fade-start 0.2s, --tab-fade-end 0.2s;
+  mask:
+    linear-gradient(black, black) no-clip subtract,
+    linear-gradient(to var(--fade-dir), black, transparent) var(--fade-start-pos) 0 / var(--tab-fade-start) 100% no-repeat no-clip,
+    linear-gradient(to var(--fade-dir), transparent, black) var(--fade-end-pos) 0 / var(--tab-fade-end) 100% no-repeat no-clip;
+}
+
+.tpya-profile-tablist::-webkit-scrollbar {
+  display: none;
+}
+
+.tpya-profile-tablist:dir(rtl) {
+  --fade-dir: left;
+  --fade-start-pos: 100%;
+  --fade-end-pos: 0;
+}
+
+.tpya-profile-tablist.more-start {
+  --tab-fade-start: var(--fade-size);
+}
+
+.tpya-profile-tablist.more-end {
+  --tab-fade-end: var(--fade-size);
+}
+
+@supports (animation-timeline: scroll(self inline)) {
+  .tpya-profile-tablist {
+    animation: tpya-tab-reveal-start linear both, tpya-tab-hide-end linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--fade-size), calc(100% - var(--fade-size)) 100%;
+  }
+
+  @keyframes tpya-tab-reveal-start {
+    to {
+      --tab-fade-start: var(--fade-size);
+    }
+  }
+
+  @keyframes tpya-tab-hide-end {
+    from {
+      --tab-fade-end: var(--fade-size);
+    }
+  }
+}
+
+.tpya-profile-tab {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 3rem;
+  padding-inline: 1rem;
+  padding-block: 0.75rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--tpya-muted);
+  white-space: nowrap;
+  border-radius: 0.75rem 0.75rem 0 0;
+  cursor: pointer;
+  transition: color 150ms ease-out, background-color 150ms ease-out;
+}
+
+.tpya-profile-tab:hover {
+  background-color: var(--tpya-soft);
+  color: var(--tpya-ink);
+}
+
+.tpya-profile-tab[aria-selected="true"] {
+  color: var(--tpya-forest);
+}
+
+.tpya-profile-tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0.5rem 0;
+  border-block-end: 3px solid var(--tpya-forest);
+  border-radius: 999px 999px 0 0;
+}
+
+.tpya-profile-panels {
+  display: grid;
+}
+
+.tpya-profile-panel {
+  grid-area: 1 / 1;
+  min-inline-size: 0;
 }
 
 /* ==========================================================================

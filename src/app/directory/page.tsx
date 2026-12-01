@@ -1,24 +1,13 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import {
-  Briefcase,
-  ExternalLink,
-  Search,
-  ShieldCheck,
-  UserPlus,
-  Users,
-} from "@/components/icons";
+import { Search, ShieldCheck, UserPlus, Users } from "@/components/icons";
 import { PublicShell } from "@/components/layout/PublicShell";
 import { AnimatedHeading, RevealGroup } from "@/components/animate-ui";
+import { MemberDirectoryCard } from "@/components/directory/MemberDirectoryCard";
 import {
   Badge,
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
   EmptyState,
   FeatureGateNotice,
   Input,
@@ -27,9 +16,8 @@ import {
   StickerBadge,
   buttonStyles,
 } from "@/components/ui";
+import { loadMemberDirectoryData } from "@/lib/directory";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import { ACADEMIC_LEVEL_LABELS } from "@/lib/format";
-import { stripPrivateProfileFields } from "@/lib/privacy";
 import { getPublicShellData } from "@/lib/public-shell-props";
 import { getSiteSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -100,65 +88,14 @@ export default async function PublicDirectoryPage({
   const industryFilter = params.industry?.trim() || "";
   const skillFilter = params.skill?.trim() || "";
 
-  // NEVER query member_private_details; select strictly directory-safe public columns
-  const [
-    { data: rawProfiles },
-    { data: memberSkills },
-    { data: allSkills },
-    { data: superAdminAssignments },
-  ] = await Promise.all([
-    supabase
-      .from("member_profiles")
-      .select(
-        "id, full_name, username, academic_level, social_link, avatar_url, occupation, employment_status, industry, education_qualification, bio, interests, committee_interests, owns_business, directory_opt_in, membership_status",
-      )
-      .eq("directory_opt_in", true)
-      .eq("membership_status", "verified")
-      .order("full_name", { ascending: true }),
-    supabase
-      .from("member_skills")
-      .select("user_id, skill_id, skills (id, name, category)"),
-    supabase
-      .from("skills")
-      .select("id, name, category")
-      .order("name", { ascending: true }),
-    shellData.user
-      ? supabase
-          .from("role_assignments")
-          .select("user_id, roles!inner(slug)")
-          .eq("roles.slug", "super_admin")
-          .is("revoked_at", null)
-      : Promise.resolve({ data: [] }),
-  ]);
-
-  const superAdminIds = new Set(
-    (superAdminAssignments ?? []).map((row) => row.user_id),
+  const { members, allSkills, industries } = await loadMemberDirectoryData(
+    supabase,
+    { isAuthenticated: Boolean(shellData.user) },
   );
 
-  const safeProfiles = (rawProfiles ?? [])
-    .filter((row) => !superAdminIds.has(row.id))
-    .map((row) => stripPrivateProfileFields(row));
-
-  const skillsByUser = new Map<string, { id: string; name: string }[]>();
-  for (const ms of memberSkills ?? []) {
-    if (!ms.skills) continue;
-    const list = skillsByUser.get(ms.user_id) ?? [];
-    list.push({ id: ms.skills.id, name: ms.skills.name });
-    skillsByUser.set(ms.user_id, list);
-  }
-
-  const industries = Array.from(
-    new Set(
-      safeProfiles
-        .map((p) => p.industry?.trim())
-        .filter((v): v is string => Boolean(v)),
-    ),
-  ).sort((a, b) => a.localeCompare(b));
-
-  const filtered = safeProfiles.filter((member) => {
-    const userSkills = skillsByUser.get(member.id) ?? [];
+  const filtered = members.filter((member) => {
     if (industryFilter && member.industry !== industryFilter) return false;
-    if (skillFilter && !userSkills.some((s) => s.id === skillFilter)) {
+    if (skillFilter && !member.skills.some((s) => s.id === skillFilter)) {
       return false;
     }
     if (q) {
@@ -168,8 +105,10 @@ export default async function PublicDirectoryPage({
         member.occupation,
         member.industry,
         member.bio,
-        ...userSkills.map((s) => s.name),
-        ...(member.interests ?? []),
+        member.officerTitle,
+        ...member.skills.map((s) => s.name),
+        ...member.interests,
+        ...member.committee_interests,
       ]
         .filter(Boolean)
         .join(" ")
@@ -204,8 +143,8 @@ export default async function PublicDirectoryPage({
                   variant="neutral"
                   className="border-white/20 bg-white/12 text-white"
                 >
-                  {safeProfiles.length}{" "}
-                  {safeProfiles.length === 1 ? "Member" : "Members"} Listed
+                  {members.length}{" "}
+                  {members.length === 1 ? "Member" : "Members"} Listed
                 </Badge>
                 <SparkAccent color="yellow" className="size-5" />
               </div>
@@ -214,8 +153,9 @@ export default async function PublicDirectoryPage({
               </h1>
               <p className="text-base leading-relaxed text-white/85">
                 Meet verified youth professionals, creatives, artisans, and
-                entrepreneurs across Trademore Estate, Ubani, Umuahia who have
-                opted in to the TPYA public directory.
+                entrepreneurs across Trademore Estate, Ubani, Umuahia. Click any
+                member to view their full profile, skills, businesses, and
+                offerings.
               </p>
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 {shellData.user ? (
@@ -314,7 +254,7 @@ export default async function PublicDirectoryPage({
                   defaultValue={skillFilter}
                   options={[
                     { value: "", label: "All Skills" },
-                    ...(allSkills ?? []).map((s) => ({
+                    ...allSkills.map((s) => ({
                       value: s.id,
                       label: s.name,
                     })),
@@ -344,8 +284,8 @@ export default async function PublicDirectoryPage({
                   <strong className="font-semibold text-ink">
                     {filtered.length}
                   </strong>{" "}
-                  of {safeProfiles.length} opted-in verified{" "}
-                  {safeProfiles.length === 1 ? "member" : "members"}
+                  of {members.length} opted-in verified{" "}
+                  {members.length === 1 ? "member" : "members"}
                 </p>
               </div>
             </form>
@@ -389,123 +329,13 @@ export default async function PublicDirectoryPage({
           ) : (
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
               <RevealGroup holdDelay={40}>
-                {filtered.map((member) => {
-                  const userSkills = skillsByUser.get(member.id) ?? [];
-                  const initials = (member.full_name || "TM")
-                    .trim()
-                    .split(/\s+/)
-                    .slice(0, 2)
-                    .map((part) => part[0]?.toUpperCase() ?? "")
-                    .join("");
-
-                  return (
-                    <Card
-                      key={member.id}
-                      interactive
-                      className="flex h-full flex-col rounded-2xl border-[#1C4425]/12 bg-white"
-                    >
-                      <CardHeader>
-                        <div className="flex items-start gap-3">
-                          <div className="flex size-13 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-[#DCE7D8] bg-[#F1F8E7] text-sm font-bold text-[#1C4425]">
-                            {member.avatar_url ? (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={member.avatar_url}
-                                alt={member.full_name || "TPYA Member"}
-                                className="size-full object-cover"
-                              />
-                            ) : (
-                              initials || "TM"
-                            )}
-                          </div>
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-1.5">
-                              <CardTitle className="truncate text-base text-[#1C4425]">
-                                {member.full_name || "TPYA Member"}
-                              </CardTitle>
-                              <ShieldCheck
-                                className="size-4 shrink-0 text-[#1C4425]"
-                                aria-label="Verified TPYA member"
-                              />
-                            </div>
-                            {member.username ? (
-                              <p className="truncate text-xs font-medium text-muted">
-                                @{member.username}
-                              </p>
-                            ) : null}
-                            <CardDescription className="line-clamp-2 text-xs">
-                              {member.occupation || "Verified Member"}
-                              {member.academic_level
-                                ? ` · ${ACADEMIC_LEVEL_LABELS[member.academic_level] ?? member.academic_level}`
-                                : ""}
-                              {member.industry ? ` · ${member.industry}` : ""}
-                            </CardDescription>
-                          </div>
-                        </div>
-                      </CardHeader>
-
-                      <CardContent className="flex flex-1 flex-col justify-between gap-3">
-                        <div className="space-y-3">
-                          {member.bio && (
-                            <p className="line-clamp-3 text-sm leading-relaxed text-ink/90">
-                              {member.bio}
-                            </p>
-                          )}
-
-                          {userSkills.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {userSkills.map((skill) => (
-                                <Badge key={skill.id} variant="neutral">
-                                  {skill.name}
-                                </Badge>
-                              ))}
-                            </div>
-                          )}
-
-                          {member.interests && member.interests.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5">
-                              {member.interests.slice(0, 4).map((interest) => (
-                                <span
-                                  key={interest}
-                                  className="inline-flex items-center rounded-full bg-[#F1F8E7] px-2.5 py-0.5 text-[11px] font-medium text-[#1C4425]"
-                                >
-                                  {interest}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-muted">
-                          {member.owns_business && (
-                            <span className="inline-flex items-center gap-1 rounded-lg bg-canvas px-2.5 py-1 font-medium text-ink">
-                              <Briefcase
-                                className="size-3.5 text-forest"
-                                aria-hidden="true"
-                              />
-                              <span>Business Owner</span>
-                            </span>
-                          )}
-                          {member.social_link &&
-                            /^https?:\/\//i.test(member.social_link) && (
-                              <a
-                                href={member.social_link}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-forest/25 bg-surface px-3 py-1.5 font-semibold text-forest hover:bg-soft hover:underline"
-                              >
-                                <ExternalLink
-                                  className="size-3.5 shrink-0"
-                                  aria-hidden="true"
-                                />
-                                <span>Profile Link</span>
-                              </a>
-                            )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+                {filtered.map((member) => (
+                  <MemberDirectoryCard
+                    key={member.id}
+                    member={member}
+                    basePath="/directory"
+                  />
+                ))}
               </RevealGroup>
             </div>
           )}
