@@ -82,6 +82,20 @@ export default async function AdminWelfarePage({
       .order("created_at", { ascending: true }),
   ]);
 
+  const reporterIds = Array.from(
+    new Set((cases ?? []).map((c) => c.reporter_id).filter(Boolean)),
+  );
+  const { data: reporterProfiles } =
+    reporterIds.length > 0
+      ? await supabase
+          .from("member_profiles")
+          .select("id, full_name, membership_number")
+          .in("id", reporterIds)
+      : { data: [] };
+  const reporterMap = new Map(
+    (reporterProfiles ?? []).map((p) => [p.id, p]),
+  );
+
   const notesByCase = new Map<string, NonNullable<typeof notes>>();
   for (const n of notes ?? []) {
     const list = notesByCase.get(n.case_id) ?? [];
@@ -146,7 +160,12 @@ export default async function AdminWelfarePage({
                     </div>
                     <CardTitle className="break-words">{wc.subject}</CardTitle>
                     <CardDescription>
-                      Opened {formatDateTime(wc.created_at)}
+                      Reporter:{" "}
+                      {reporterMap.get(wc.reporter_id)?.full_name || "Member"}
+                      {reporterMap.get(wc.reporter_id)?.membership_number
+                        ? ` (${reporterMap.get(wc.reporter_id)?.membership_number})`
+                        : ""}{" "}
+                      · Opened {formatDateTime(wc.created_at)}
                       {wc.assigned_to
                         ? ` · Assigned to ${wc.assigned_to === ctx.user.id ? "You" : wc.assigned_to.slice(0, 8)}`
                         : " · Unassigned"}

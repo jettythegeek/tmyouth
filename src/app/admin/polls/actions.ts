@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requirePermission } from "@/lib/auth";
 import { isFeatureEnabled } from "@/lib/feature-flags";
 import { recordAuditLog } from "@/lib/audit";
+import { sendPushBroadcast } from "@/lib/push";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl } from "@/components/admin";
 
@@ -89,13 +90,21 @@ export async function createPollAction(formData: FormData) {
     );
   }
 
-  await supabase.from("poll_options").insert(
+  const { error: optError } = await supabase.from("poll_options").insert(
     options.map((label, idx) => ({
       poll_id: poll.id,
       label,
       sort_order: idx + 1,
     })),
   );
+
+  if (optError) {
+    redirect(
+      buildAdminRedirectUrl("/admin/polls", {
+        error: `Poll created, but saving options failed: ${optError.message}`,
+      }),
+    );
+  }
 
   await recordAuditLog({
     actorId: ctx.user.id,
@@ -105,7 +114,22 @@ export async function createPollAction(formData: FormData) {
     summary: `Created consultative poll "${parsed.data.title}" (${options.length} options)`,
   });
 
+  if (openImmediately) {
+    await sendPushBroadcast({
+      category: "system",
+      audience: "verified_members",
+      payload: {
+        title: `New Community Poll: ${parsed.data.title}`,
+        body: parsed.data.description?.slice(0, 150) || "Cast your vote now in the TPYA Member Portal.",
+        url: "/member/polls",
+        category: "system",
+        tag: `tpya-poll-${poll.id}`,
+      },
+    });
+  }
+
   revalidatePath("/admin/polls");
+  revalidatePath("/member/polls");
   redirect(
     buildAdminRedirectUrl("/admin/polls", {
       success: "Consultative poll created.",
@@ -130,16 +154,32 @@ export async function transitionPollStatusAction(formData: FormData) {
   }
 
   const supabase = await createClient();
-  const { error } = await supabase
+  const { data: poll, error } = await supabase
     .from("polls")
     .update({
       status: nextStatus,
       ...(nextStatus === "open" ? { opens_at: new Date().toISOString() } : {}),
     })
-    .eq("id", pollId);
+    .eq("id", pollId)
+    .select("id, title, description")
+    .maybeSingle();
 
   if (error) {
     redirect(buildAdminRedirectUrl("/admin/polls", { error: error.message }));
+  }
+
+  if (nextStatus === "open" && poll) {
+    await sendPushBroadcast({
+      category: "system",
+      audience: "verified_members",
+      payload: {
+        title: `Community Poll Now Open: ${poll.title}`,
+        body: poll.description?.slice(0, 150) || "Share your voice in the TPYA Member Portal.",
+        url: "/member/polls",
+        category: "system",
+        tag: `tpya-poll-${poll.id}`,
+      },
+    });
   }
 
   await recordAuditLog({
@@ -151,6 +191,7 @@ export async function transitionPollStatusAction(formData: FormData) {
   });
 
   revalidatePath("/admin/polls");
+  revalidatePath("/member/polls");
   redirect(
     buildAdminRedirectUrl("/admin/polls", {
       success: `Poll marked ${nextStatus}.`,

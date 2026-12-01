@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requirePermission } from "@/lib/auth";
 import { isFeatureEnabled } from "@/lib/feature-flags";
-import { recordAuditLog } from "@/lib/audit";
+import { createNotification, recordAuditLog } from "@/lib/audit";
 import { createClient } from "@/lib/supabase/server";
 import { buildAdminRedirectUrl } from "@/components/admin";
 
@@ -288,14 +288,17 @@ export async function verifyManualTransactionAction(formData: FormData) {
 
   if (nextStatus === "succeeded") {
     if (tx.obligation_id) {
-      await supabase
+      const { error: obErr } = await supabase
         .from("payment_obligations")
         .update({ status: "paid" })
         .eq("id", tx.obligation_id);
+      if (obErr) {
+        console.error("Failed to mark obligation paid:", obErr.message);
+      }
     }
 
     const receiptNumber = `TPYA-RCT-${Date.now().toString().slice(-6)}`;
-    await supabase.from("receipts").upsert(
+    const { error: rctErr } = await supabase.from("receipts").upsert(
       {
         transaction_id: tx.id,
         receipt_number: receiptNumber,
@@ -305,6 +308,42 @@ export async function verifyManualTransactionAction(formData: FormData) {
       },
       { onConflict: "transaction_id" },
     );
+    if (rctErr) {
+      console.error("Failed to upsert receipt:", rctErr.message);
+    }
+
+    // Record corresponding append-only income entry in the ledger
+    const ledgerRef = tx.provider_reference || receiptNumber;
+    const { error: ledgerErr } = await supabase.from("ledger_entries").insert({
+      entry_type: "income",
+      category: "Verified Member Payment",
+      description: `Verified ${tx.provider} payment (${ledgerRef})`,
+      amount_ngn: Number(tx.amount_ngn),
+      reference_code: ledgerRef,
+      occurred_at: nowIso.slice(0, 10),
+      recorded_by: ctx.user.id,
+    });
+    if (ledgerErr) {
+      console.error("Failed to append income ledger entry:", ledgerErr.message);
+    }
+
+    if (tx.user_id) {
+      await createNotification({
+        userId: tx.user_id,
+        title: "Payment Verified & Receipt Issued",
+        body: `Your payment of NGN ${Number(tx.amount_ngn).toLocaleString("en-NG")} has been verified (Receipt ${receiptNumber}).`,
+        category: "system",
+        linkUrl: "/member/payments",
+      });
+    }
+  } else if (tx.user_id) {
+    await createNotification({
+      userId: tx.user_id,
+      title: "Payment Verification Update",
+      body: `Your submitted payment of NGN ${Number(tx.amount_ngn).toLocaleString("en-NG")} could not be verified. Please contact the Treasurer.`,
+      category: "system",
+      linkUrl: "/member/payments",
+    });
   }
 
   await recordAuditLog({
@@ -316,6 +355,7 @@ export async function verifyManualTransactionAction(formData: FormData) {
   });
 
   revalidatePath("/admin/finance");
+  revalidatePath("/member/payments");
   redirect(
     buildAdminRedirectUrl("/admin/finance", {
       success: `Transaction marked ${nextStatus}.`,
@@ -340,17 +380,29 @@ export async function createFinancialReportAction(formData: FormData) {
   const supabase = await createClient();
   const { data: entries } = await supabase
     .from("ledger_entries")
-    .select("entry_type, amount_ngn");
+    .select("id, entry_type, amount_ngn, reverses_entry_id");
+
+  const entryTypeById = new Map(
+    (entries ?? []).map((e) => [e.id, e.entry_type]),
+  );
 
   let totalIncome = 0;
   let totalExpenditure = 0;
   for (const row of entries ?? []) {
     const amt = Number(row.amount_ngn) || 0;
-    if (row.entry_type === "income") totalIncome += amt;
-    if (row.entry_type === "expenditure") totalExpenditure += amt;
-    if (row.entry_type === "reversal") {
-      // Reversal amounts are negative; adjust net income conservatively
+    if (row.entry_type === "income") {
       totalIncome += amt;
+    } else if (row.entry_type === "expenditure") {
+      totalExpenditure += amt;
+    } else if (row.entry_type === "reversal") {
+      const reversedType = row.reverses_entry_id
+        ? entryTypeById.get(row.reverses_entry_id)
+        : undefined;
+      if (reversedType === "expenditure") {
+        totalExpenditure += amt; // amt is negative, so it reduces expenditure
+      } else {
+        totalIncome += amt; // amt is negative, so it reduces income
+      }
     }
   }
 
@@ -388,6 +440,48 @@ export async function createFinancialReportAction(formData: FormData) {
   redirect(
     buildAdminRedirectUrl("/admin/finance", {
       success: "Financial report generated.",
+    }),
+  );
+}
+
+export async function publishFinancialReportAction(formData: FormData) {
+  const ctx = await requireFinanceManagerAndFlag();
+  const reportId = String(formData.get("report_id") ?? "").trim();
+
+  if (!reportId) {
+    redirect(
+      buildAdminRedirectUrl("/admin/finance", {
+        error: "Report ID is required.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("financial_reports")
+    .update({
+      status: "published",
+      approved_by: ctx.user.id,
+      published_at: new Date().toISOString(),
+    })
+    .eq("id", reportId);
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/finance", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "finance.report_published",
+    entityType: "financial_report",
+    entityId: reportId,
+    summary: "Published financial report snapshot",
+  });
+
+  revalidatePath("/admin/finance");
+  redirect(
+    buildAdminRedirectUrl("/admin/finance", {
+      success: "Financial report published.",
     }),
   );
 }

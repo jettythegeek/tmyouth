@@ -326,13 +326,20 @@ export default async function AdminProjectsPage({
 
                       <form
                         action={addProjectMilestoneAction}
-                        className="flex flex-col gap-2 pt-2 border-t border-border sm:flex-row"
+                        className="flex flex-col gap-2 border-t border-border pt-2 sm:flex-row"
                       >
                         <input type="hidden" name="project_id" value={proj.id} />
                         <Input
                           name="title"
                           required
                           placeholder="New milestone title..."
+                          className="flex-1"
+                        />
+                        <Input
+                          name="due_date"
+                          type="date"
+                          aria-label="Milestone due date"
+                          className="sm:w-40"
                         />
                         <ActionSubmitButton
                           variant="secondary"
@@ -345,21 +352,25 @@ export default async function AdminProjectsPage({
                     </div>
 
                     {/* Progress Updates */}
-                    <div className="rounded-xl border border-border bg-canvas p-4 space-y-3">
+                    <div className="space-y-3 rounded-xl border border-border bg-canvas p-4">
                       <p className="text-xs font-semibold uppercase tracking-wider text-muted">
                         Progress Updates ({pUpdates.length})
                       </p>
-                      {pUpdates.slice(0, 4).map((u) => (
-                        <div
-                          key={u.id}
-                          className="rounded-lg border border-border bg-surface p-2.5 text-sm"
-                        >
-                          <p className="text-xs text-muted">
-                            {formatDateTime(u.created_at)}
-                          </p>
-                          <p className="mt-0.5 break-words text-ink">{u.summary}</p>
-                        </div>
-                      ))}
+                      <div className="max-h-72 space-y-2 overflow-y-auto pr-1">
+                        {pUpdates.map((u) => (
+                          <div
+                            key={u.id}
+                            className="rounded-lg border border-border bg-surface p-2.5 text-sm"
+                          >
+                            <p className="text-xs text-muted">
+                              {formatDateTime(u.created_at)}
+                            </p>
+                            <p className="mt-0.5 break-words text-ink">
+                              {u.summary}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
                       <form
                         action={addProjectUpdateAction}
                         className="flex flex-col gap-2 pt-2 border-t border-border sm:flex-row"

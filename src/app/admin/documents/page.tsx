@@ -28,6 +28,7 @@ import {
   addDocumentVersionAction,
   approveDocumentAction,
   createDocumentAction,
+  deleteDocumentAction,
 } from "./actions";
 
 export default async function AdminDocumentsPage({
@@ -239,6 +240,18 @@ export default async function AdminDocumentsPage({
                           </ActionSubmitButton>
                         </form>
                       )}
+                      {doc.approval_status !== "approved" && (
+                        <form action={deleteDocumentAction}>
+                          <input type="hidden" name="document_id" value={doc.id} />
+                          <ActionSubmitButton
+                            variant="danger"
+                            size="sm"
+                            confirmMessage={`Permanently delete governance document "${doc.title}"?`}
+                          >
+                            Delete
+                          </ActionSubmitButton>
+                        </form>
+                      )}
                     </div>
                   )}
                 </CardHeader>
@@ -248,6 +261,32 @@ export default async function AdminDocumentsPage({
                     <div className="rounded-xl border border-border bg-canvas p-4 text-sm text-ink break-words whitespace-pre-line">
                       {latest.content_markdown}
                     </div>
+                  )}
+
+                  {docVersions.length > 1 && (
+                    <details className="rounded-xl border border-border bg-canvas p-3">
+                      <summary className="cursor-pointer text-xs font-semibold text-[#1C4425]">
+                        View Older Versions ({docVersions.length - 1})
+                      </summary>
+                      <div className="mt-3 space-y-2.5">
+                        {docVersions.slice(1).map((ver) => (
+                          <div
+                            key={ver.id}
+                            className="rounded-lg border border-border bg-white p-3 text-xs space-y-1"
+                          >
+                            <p className="font-semibold text-ink">
+                              Version v{ver.version_number} ·{" "}
+                              {formatDateTime(ver.created_at)}
+                            </p>
+                            {ver.content_markdown && (
+                              <p className="whitespace-pre-line text-muted">
+                                {ver.content_markdown}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </details>
                   )}
 
                   <form

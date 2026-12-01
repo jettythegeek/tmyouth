@@ -29,6 +29,7 @@ import { AnimatedNumber, RevealGroup } from "@/components/animate-ui";
 import {
   createDuesScheduleAction,
   createFinancialReportAction,
+  publishFinancialReportAction,
   recordLedgerEntryAction,
   reverseLedgerEntryAction,
   toggleDuesScheduleAction,
@@ -93,6 +94,7 @@ export default async function AdminFinancePage({
   const [
     { data: schedules },
     { data: ledger },
+    { data: allLedgerSummary },
     { data: transactions },
     { data: reports },
   ] = await Promise.all([
@@ -105,6 +107,9 @@ export default async function AdminFinancePage({
       .select("*")
       .order("created_at", { ascending: false })
       .limit(50),
+    supabase
+      .from("ledger_entries")
+      .select("id, entry_type, amount_ngn, reverses_entry_id"),
     canManage
       ? supabase
           .from("transactions")
@@ -118,13 +123,28 @@ export default async function AdminFinancePage({
       .order("created_at", { ascending: false }),
   ]);
 
+  const entryTypeById = new Map(
+    (allLedgerSummary ?? []).map((e) => [e.id, e.entry_type]),
+  );
+
   let totalIncome = 0;
   let totalExpenditure = 0;
-  for (const row of ledger ?? []) {
+  for (const row of allLedgerSummary ?? []) {
     const amt = Number(row.amount_ngn) || 0;
-    if (row.entry_type === "income") totalIncome += amt;
-    else if (row.entry_type === "expenditure") totalExpenditure += amt;
-    else if (row.entry_type === "reversal") totalIncome += amt;
+    if (row.entry_type === "income") {
+      totalIncome += amt;
+    } else if (row.entry_type === "expenditure") {
+      totalExpenditure += amt;
+    } else if (row.entry_type === "reversal") {
+      const reversedType = row.reverses_entry_id
+        ? entryTypeById.get(row.reverses_entry_id)
+        : undefined;
+      if (reversedType === "expenditure") {
+        totalExpenditure += amt;
+      } else {
+        totalIncome += amt;
+      }
+    }
   }
 
   return (
@@ -649,6 +669,29 @@ export default async function AdminFinancePage({
                 header: "Status",
                 render: (row) => <StatusBadge status={row.status} />,
               },
+              ...(canManage
+                ? [
+                    {
+                      key: "actions",
+                      header: "Action",
+                      render: (row: NonNullable<typeof reports>[number]) =>
+                        row.status !== "published" ? (
+                          <form action={publishFinancialReportAction}>
+                            <input
+                              type="hidden"
+                              name="report_id"
+                              value={row.id}
+                            />
+                            <ActionSubmitButton variant="primary" size="sm">
+                              Publish Report
+                            </ActionSubmitButton>
+                          </form>
+                        ) : (
+                          <span className="text-xs text-muted">Published</span>
+                        ),
+                    },
+                  ]
+                : []),
             ]}
           />
         </CardContent>

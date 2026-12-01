@@ -79,12 +79,20 @@ export async function createDocumentAction(formData: FormData) {
     );
   }
 
-  await supabase.from("document_versions").insert({
+  const { error: verError } = await supabase.from("document_versions").insert({
     document_id: doc.id,
     version_number: 1,
     content_markdown: parsed.data.content_markdown,
     uploaded_by: ctx.user.id,
   });
+
+  if (verError) {
+    redirect(
+      buildAdminRedirectUrl("/admin/documents", {
+        error: `Document record saved, but version v1 failed: ${verError.message}`,
+      }),
+    );
+  }
 
   await recordAuditLog({
     actorId: ctx.user.id,
@@ -95,6 +103,7 @@ export async function createDocumentAction(formData: FormData) {
   });
 
   revalidatePath("/admin/documents");
+  revalidatePath("/member/documents");
   redirect(
     buildAdminRedirectUrl("/admin/documents", {
       success: "Governance document saved for review.",
@@ -197,9 +206,45 @@ export async function approveDocumentAction(formData: FormData) {
   });
 
   revalidatePath("/admin/documents");
+  revalidatePath("/member/documents");
   redirect(
     buildAdminRedirectUrl("/admin/documents", {
       success: `Document marked ${nextStatus}.`,
+    }),
+  );
+}
+
+export async function deleteDocumentAction(formData: FormData) {
+  const ctx = await requireDocumentsAccess();
+  const documentId = String(formData.get("document_id") ?? "").trim();
+
+  if (!documentId) {
+    redirect(
+      buildAdminRedirectUrl("/admin/documents", {
+        error: "Document ID is required.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("documents").delete().eq("id", documentId);
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/documents", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "document.deleted",
+    entityType: "document",
+    entityId: documentId,
+    summary: "Deleted governance document",
+  });
+
+  revalidatePath("/admin/documents");
+  revalidatePath("/member/documents");
+  redirect(
+    buildAdminRedirectUrl("/admin/documents", {
+      success: "Governance document deleted.",
     }),
   );
 }

@@ -21,7 +21,11 @@ import {
   AdminPageHeader,
   getSearchParamValue,
 } from "@/components/admin";
-import { updateGovernanceSettingsAction } from "./actions";
+import {
+  createSkillAction,
+  deleteSkillAction,
+  updateGovernanceSettingsAction,
+} from "./actions";
 
 export default async function AdminSettingsPage({
   searchParams,
@@ -48,14 +52,21 @@ export default async function AdminSettingsPage({
 
   const canViewAudit = hasPermission(ctx.permissions, "audit.view");
   const supabase = await createClient();
-  const { data: decisionLogs } = canViewAudit
-    ? await supabase
-        .from("audit_logs")
-        .select("id, action, summary, created_at")
-        .eq("entity_type", "site_settings")
-        .order("created_at", { ascending: false })
-        .limit(10)
-    : { data: [] };
+  const [{ data: decisionLogs }, { data: skills }] = await Promise.all([
+    canViewAudit
+      ? supabase
+          .from("audit_logs")
+          .select("id, action, summary, created_at")
+          .eq("entity_type", "site_settings")
+          .order("created_at", { ascending: false })
+          .limit(10)
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from("skills")
+      .select("id, name, category")
+      .order("category")
+      .order("name"),
+  ]);
 
   const flags = settings.feature_flags;
 
@@ -285,6 +296,73 @@ export default async function AdminSettingsPage({
           </CardContent>
         </Card>
       </form>
+
+      {/* Skills Taxonomy Management */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Youth Skills Taxonomy ({skills?.length ?? 0})</CardTitle>
+          <CardDescription>
+            Manage the list of estate-relevant skills displayed during member
+            registration, profile editing, and youth analytics.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <form
+            action={createSkillAction}
+            className="grid grid-cols-1 gap-3 rounded-xl border border-border bg-canvas p-4 sm:grid-cols-3 sm:items-end"
+          >
+            <FormField id="skill-name" label="Skill Name" required>
+              <Input
+                name="name"
+                required
+                placeholder="e.g. Solar Installation"
+              />
+            </FormField>
+            <FormField id="skill-category" label="Category" required>
+              <Input
+                name="category"
+                required
+                placeholder="e.g. Trades & Vocational"
+              />
+            </FormField>
+            <ActionSubmitButton variant="secondary" pendingLabel="Adding...">
+              Add Skill
+            </ActionSubmitButton>
+          </form>
+
+          {!skills || skills.length === 0 ? (
+            <EmptyState
+              title="No skills configured"
+              description="Add estate-relevant youth skills above."
+            />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              {skills.map((skill) => (
+                <div
+                  key={skill.id}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#DCE7D8] bg-[#F1F8E7] py-1 pr-1.5 pl-3 text-xs font-medium text-[#1C4425]"
+                >
+                  <span>
+                    <strong>{skill.name}</strong> ·{" "}
+                    <span className="text-muted">{skill.category}</span>
+                  </span>
+                  <form action={deleteSkillAction}>
+                    <input type="hidden" name="id" value={skill.id} />
+                    <ActionSubmitButton
+                      variant="ghost"
+                      size="sm"
+                      confirmMessage={`Remove skill "${skill.name}" from the taxonomy?`}
+                      className="h-6 min-h-0 rounded-full px-2 text-[11px] text-[#991b1b] hover:bg-[#fef2f2]"
+                    >
+                      &times;
+                    </ActionSubmitButton>
+                  </form>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {canViewAudit && (
         <Card>

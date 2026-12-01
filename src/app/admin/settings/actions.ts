@@ -56,6 +56,14 @@ export async function updateGovernanceSettingsAction(formData: FormData) {
     );
   }
 
+  if (parsed.data.max_age < parsed.data.min_age) {
+    redirect(
+      buildAdminRedirectUrl("/admin/settings", {
+        error: "Maximum age must be greater than or equal to minimum age.",
+      }),
+    );
+  }
+
   const featureFlagsValue: Json = {
     committees: formData.get("flag_committees") === "on",
     projects: formData.get("flag_projects") === "on",
@@ -145,6 +153,97 @@ export async function updateGovernanceSettingsAction(formData: FormData) {
   redirect(
     buildAdminRedirectUrl("/admin/settings", {
       success: "Governance settings saved and logged to the decision trail.",
+    }),
+  );
+}
+
+const skillInputSchema = z.object({
+  name: z.string().trim().min(2, "Skill name is required.").max(80),
+  category: z.string().trim().min(2, "Skill category is required.").max(60),
+});
+
+export async function createSkillAction(formData: FormData) {
+  const ctx = await requirePermission("settings.manage", {
+    redirectOnDenied: false,
+  });
+
+  const parsed = skillInputSchema.safeParse({
+    name: formData.get("name"),
+    category: formData.get("category"),
+  });
+
+  if (!parsed.success) {
+    redirect(
+      buildAdminRedirectUrl("/admin/settings", {
+        error: parsed.error.issues[0]?.message ?? "Invalid skill details.",
+      }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("skills")
+    .insert({
+      name: parsed.data.name,
+      category: parsed.data.category,
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/settings", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "skills.created",
+    entityType: "skill",
+    entityId: data?.id ?? null,
+    summary: `Added skill "${parsed.data.name}" (${parsed.data.category})`,
+  });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/join");
+  revalidatePath("/member/profile");
+  redirect(
+    buildAdminRedirectUrl("/admin/settings", {
+      success: `Added skill "${parsed.data.name}".`,
+    }),
+  );
+}
+
+export async function deleteSkillAction(formData: FormData) {
+  const ctx = await requirePermission("settings.manage", {
+    redirectOnDenied: false,
+  });
+  const id = String(formData.get("id") ?? "").trim();
+
+  if (!id) {
+    redirect(
+      buildAdminRedirectUrl("/admin/settings", { error: "Missing skill ID." }),
+    );
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("skills").delete().eq("id", id);
+  if (error) {
+    redirect(buildAdminRedirectUrl("/admin/settings", { error: error.message }));
+  }
+
+  await recordAuditLog({
+    actorId: ctx.user.id,
+    action: "skills.deleted",
+    entityType: "skill",
+    entityId: id,
+    summary: "Deleted skill from taxonomy",
+  });
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/join");
+  revalidatePath("/member/profile");
+  redirect(
+    buildAdminRedirectUrl("/admin/settings", {
+      success: "Skill removed from taxonomy.",
     }),
   );
 }

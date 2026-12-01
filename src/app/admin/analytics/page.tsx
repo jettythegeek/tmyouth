@@ -1,6 +1,7 @@
 import { BarChart3, Lock } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasAnyPermission, hasPermission, requireAnyOfficer } from "@/lib/auth";
+import { ACADEMIC_LEVEL_LABELS, GENDER_LABELS } from "@/lib/format";
 import {
   MIN_ANALYTICS_COHORT_SIZE,
   aggregateWithSmallGroupSuppression,
@@ -44,7 +45,7 @@ function CohortCard({
                 key={bucket.label}
                 className="flex items-center justify-between gap-3 rounded-xl border border-border bg-canvas px-3.5 py-2.5 text-sm"
               >
-                <span className="min-w-0 break-words font-medium text-ink capitalize">
+                <span className="min-w-0 break-words font-medium text-ink">
                   {bucket.label.replaceAll("_", " ")}
                 </span>
                 {bucket.suppressed ? (
@@ -86,25 +87,56 @@ export default async function AdminAnalyticsPage() {
   const canViewPrivate = hasPermission(ctx.permissions, "members.view_private");
   const supabase = await createClient();
 
-  const [{ data: profiles }, { data: privateDetails }, { data: memberSkills }, { data: skills }] =
-    await Promise.all([
-      canReadMembers
-        ? supabase
-            .from("member_profiles")
-            .select(
-              "id, membership_status, employment_status, industry, owns_business",
-            )
-        : Promise.resolve({ data: [] }),
-      canViewPrivate
-        ? supabase.from("member_private_details").select("residency_status")
-        : Promise.resolve({ data: [] }),
-      canReadMembers
-        ? supabase.from("member_skills").select("skill_id")
-        : Promise.resolve({ data: [] }),
-      canReadMembers
-        ? supabase.from("skills").select("id, name")
-        : Promise.resolve({ data: [] }),
-    ]);
+  const [
+    { data: profiles },
+    { data: privateDetails },
+    { data: memberSkills },
+    { data: skills },
+    publishedAnnRes,
+    publishedOppRes,
+    publishedBizRes,
+    eventsRes,
+    rsvpsRes,
+  ] = await Promise.all([
+    canReadMembers
+      ? supabase
+          .from("member_profiles")
+          .select(
+            "id, membership_status, gender, academic_level, state_of_origin, employment_status, industry, owns_business",
+          )
+      : Promise.resolve({ data: [] }),
+    canViewPrivate
+      ? supabase
+          .from("member_private_details")
+          .select("residency_status, estate_zone")
+      : Promise.resolve({ data: [] }),
+    canReadMembers
+      ? supabase.from("member_skills").select("skill_id")
+      : Promise.resolve({ data: [] }),
+    canReadMembers
+      ? supabase.from("skills").select("id, name")
+      : Promise.resolve({ data: [] }),
+    supabase
+      .from("announcements")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabase
+      .from("opportunities")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabase
+      .from("businesses")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabase
+      .from("events")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published"),
+    supabase
+      .from("event_registrations")
+      .select("id", { count: "exact", head: true })
+      .neq("status", "cancelled"),
+  ]);
 
   const skillMap = new Map((skills ?? []).map((s) => [s.id, s.name]));
 
@@ -113,6 +145,21 @@ export default async function AdminAnalyticsPage() {
   );
   const industryBuckets = aggregateWithSmallGroupSuppression(
     (profiles ?? []).map((p) => p.industry),
+  );
+  const genderBuckets = aggregateWithSmallGroupSuppression(
+    (profiles ?? []).map((p) =>
+      p.gender ? GENDER_LABELS[p.gender] ?? p.gender : null,
+    ),
+  );
+  const academicBuckets = aggregateWithSmallGroupSuppression(
+    (profiles ?? []).map((p) =>
+      p.academic_level
+        ? ACADEMIC_LEVEL_LABELS[p.academic_level] ?? p.academic_level
+        : null,
+    ),
+  );
+  const stateBuckets = aggregateWithSmallGroupSuppression(
+    (profiles ?? []).map((p) => p.state_of_origin),
   );
   const statusBuckets = aggregateWithSmallGroupSuppression(
     (profiles ?? []).map((p) => p.membership_status),
@@ -128,27 +175,57 @@ export default async function AdminAnalyticsPage() {
   const residencyBuckets = aggregateWithSmallGroupSuppression(
     (privateDetails ?? []).map((d) => d.residency_status),
   );
+  const estateZoneBuckets = aggregateWithSmallGroupSuppression(
+    (privateDetails ?? []).map((d) => d.estate_zone),
+  );
+
+  const platformMetrics = [
+    { label: "Published Announcements", value: publishedAnnRes.count ?? 0 },
+    { label: "Active Opportunities", value: publishedOppRes.count ?? 0 },
+    { label: "Verified Businesses", value: publishedBizRes.count ?? 0 },
+    { label: "Published Events", value: eventsRes.count ?? 0 },
+    { label: "Total Event RSVPs", value: rsvpsRes.count ?? 0 },
+  ];
 
   return (
     <div className="space-y-6">
       <AdminPageHeader
         title="Privacy-Preserving Youth Analytics"
-        description="Aggregate membership demographics to inform empowerment programmes, skills workshops, and community planning."
+        description="Platform engagement KPIs and aggregate membership demographics to inform empowerment programmes, skills workshops, and community planning."
         breadcrumbs={[
           { label: "Admin", href: "/admin/overview" },
           { label: "Analytics" },
         ]}
         badges={
           <>
-            <Badge variant="gold">
+            <Badge variant="gold" className="bg-[#FEB835]/20 text-white">
               Small-Group Suppression &lt; {MIN_ANALYTICS_COHORT_SIZE}
             </Badge>
-            <Badge variant="neutral">
+            <Badge variant="neutral" className="bg-white/10 text-white">
               <AnimatedNumber value={(profiles ?? []).length} /> total profiles
             </Badge>
           </>
         }
       />
+
+      {/* Platform Engagement Summary */}
+      <section
+        aria-label="Platform engagement totals"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+      >
+        {platformMetrics.map((metric) => (
+          <Card key={metric.label}>
+            <CardContent className="p-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                {metric.label}
+              </p>
+              <p className="mt-1 font-display text-2xl font-extrabold text-[#1C4425]">
+                <AnimatedNumber value={metric.value} />
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </section>
 
       <ToastBanner
         variant="info"
@@ -164,7 +241,7 @@ export default async function AdminAnalyticsPage() {
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <RevealGroup holdDelay={60}>
+          <RevealGroup holdDelay={50}>
             <CohortCard
               title="Employment Status"
               description="Distribution across employed, self-employed, student, NYSC, and job-seeking youth."
@@ -176,9 +253,24 @@ export default async function AdminAnalyticsPage() {
               buckets={industryBuckets}
             />
             <CohortCard
+              title="Academic Level"
+              description="Educational attainment across registered Trademore Estate youth."
+              buckets={academicBuckets}
+            />
+            <CohortCard
+              title="Gender Breakdown"
+              description="Self-reported gender distribution with small-group protection."
+              buckets={genderBuckets}
+            />
+            <CohortCard
               title="Top Reported Skills"
               description="Estate youth talent pool across technical, creative, and vocational skills."
               buckets={skillBuckets}
+            />
+            <CohortCard
+              title="State of Origin"
+              description="Regional diversity across registered members."
+              buckets={stateBuckets}
             />
             <CohortCard
               title="Business Ownership"
@@ -191,17 +283,27 @@ export default async function AdminAnalyticsPage() {
               buckets={statusBuckets}
             />
             {canViewPrivate ? (
-              <CohortCard
-                title="Residency Status"
-                description="Aggregate residency classification (requires members.view_private)."
-                buckets={residencyBuckets}
-              />
+              <>
+                <CohortCard
+                  title="Residency Status"
+                  description="Aggregate residency classification (requires members.view_private)."
+                  buckets={residencyBuckets}
+                />
+                <CohortCard
+                  title="Estate Zone / Phase"
+                  description="Geographic distribution across Trademore Estate phases & zones."
+                  buckets={estateZoneBuckets}
+                />
+              </>
             ) : (
               <Card>
                 <CardHeader className="pb-4 sm:pb-6">
-                  <CardTitle className="text-base">Residency Status</CardTitle>
+                  <CardTitle className="text-base">
+                    Residency &amp; Estate Zone
+                  </CardTitle>
                   <CardDescription>
-                    Requires <code>members.view_private</code> permission to view aggregate residency classifications.
+                    Requires <code>members.view_private</code> permission to view
+                    aggregate residency classifications.
                   </CardDescription>
                 </CardHeader>
               </Card>

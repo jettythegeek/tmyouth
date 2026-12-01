@@ -1,4 +1,5 @@
-import { Search, Shield } from "@/components/icons";
+import Link from "next/link";
+import { Download, Search, Shield } from "@/components/icons";
 import { createClient } from "@/lib/supabase/server";
 import { hasPermission, requireAnyOfficer } from "@/lib/auth";
 import { formatDateTime } from "@/lib/format";
@@ -12,6 +13,7 @@ import {
   Input,
   Pagination,
   ResponsiveTable,
+  buttonStyles,
 } from "@/components/ui";
 import {
   AccessDeniedPanel,
@@ -41,7 +43,10 @@ export default async function AdminAuditLogsPage({
   const entityFilter = getSearchParamValue(sp.entity).trim();
   const actionFilter = getSearchParamValue(sp.action).trim();
   const q = getSearchParamValue(sp.q).trim();
+  const fromDate = getSearchParamValue(sp.from).trim();
+  const toDate = getSearchParamValue(sp.to).trim();
   const currentPage = getPageNumber(sp.page);
+  const canReadMembers = hasPermission(ctx.permissions, "members.read");
 
   const supabase = await createClient();
   let query = supabase
@@ -58,12 +63,49 @@ export default async function AdminAuditLogsPage({
   if (q) {
     query = query.ilike("summary", `%${q}%`);
   }
+  if (fromDate) {
+    query = query.gte("created_at", `${fromDate}T00:00:00.000Z`);
+  }
+  if (toDate) {
+    query = query.lte("created_at", `${toDate}T23:59:59.999Z`);
+  }
 
   const from = (currentPage - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
   const { data: logs, count, error } = await query.range(from, to);
 
+  const actorIds = Array.from(
+    new Set(
+      (logs ?? [])
+        .map((l) => l.actor_id)
+        .filter((id): id is string => Boolean(id)),
+    ),
+  );
+  const { data: actorProfiles } =
+    actorIds.length > 0 && canReadMembers
+      ? await supabase
+          .from("member_profiles")
+          .select("id, full_name, membership_number")
+          .in("id", actorIds)
+      : { data: [] };
+  const actorMap = new Map(
+    (actorProfiles ?? []).map((p) => [p.id, p]),
+  );
+
   const totalPages = Math.max(1, Math.ceil((count ?? 0) / PAGE_SIZE));
+  const hasFilters = Boolean(
+    entityFilter || actionFilter || q || fromDate || toDate,
+  );
+
+  const exportParams = new URLSearchParams();
+  if (entityFilter) exportParams.set("entity", entityFilter);
+  if (actionFilter) exportParams.set("action", actionFilter);
+  if (q) exportParams.set("q", q);
+  if (fromDate) exportParams.set("from", fromDate);
+  if (toDate) exportParams.set("to", toDate);
+  const exportHref = exportParams.toString()
+    ? `/api/admin/export/audit-logs?${exportParams.toString()}`
+    : "/api/admin/export/audit-logs";
 
   return (
     <div className="space-y-6">
@@ -74,7 +116,24 @@ export default async function AdminAuditLogsPage({
           { label: "Admin", href: "/admin/overview" },
           { label: "Audit Logs" },
         ]}
-        badges={<Badge variant="neutral">{count ?? 0} total entries</Badge>}
+        badges={
+          <Badge variant="neutral" className="bg-white/10 text-white">
+            {count ?? 0} matching entries
+          </Badge>
+        }
+        actions={
+          <a
+            href={exportHref}
+            className={buttonStyles({
+              variant: "outline",
+              size: "sm",
+              className: "w-full sm:w-auto",
+            })}
+          >
+            <Download className="size-4" aria-hidden="true" />
+            <span>Export Audit CSV</span>
+          </a>
+        }
         errorMessage={error?.message}
       />
 
@@ -83,13 +142,13 @@ export default async function AdminAuditLogsPage({
           <form
             method="GET"
             action="/admin/audit-logs"
-            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4 lg:items-end"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end"
           >
             <FormField id="audit-entity" label="Entity Type">
               <Input
                 name="entity"
                 defaultValue={entityFilter}
-                placeholder="e.g. member_profile, role"
+                placeholder="e.g. member_profile"
               />
             </FormField>
             <FormField id="audit-action" label="Action">
@@ -102,10 +161,26 @@ export default async function AdminAuditLogsPage({
             <FormField id="audit-q" label="Summary Search">
               <Input name="q" defaultValue={q} placeholder="Search summary..." />
             </FormField>
-            <Button type="submit" fullWidth>
-              <Search className="size-4" aria-hidden="true" />
-              <span>Filter Logs</span>
-            </Button>
+            <FormField id="audit-from" label="From Date">
+              <Input name="from" type="date" defaultValue={fromDate} />
+            </FormField>
+            <FormField id="audit-to" label="To Date">
+              <Input name="to" type="date" defaultValue={toDate} />
+            </FormField>
+            <div className="flex gap-2">
+              <Button type="submit" fullWidth>
+                <Search className="size-4" aria-hidden="true" />
+                <span>Filter</span>
+              </Button>
+              {hasFilters && (
+                <Link
+                  href="/admin/audit-logs"
+                  className={buttonStyles({ variant: "outline" })}
+                >
+                  Clear
+                </Link>
+              )}
+            </div>
           </form>
         </CardContent>
       </Card>
@@ -126,7 +201,7 @@ export default async function AdminAuditLogsPage({
             key: "action",
             header: "Action",
             render: (row) => (
-              <Badge variant="neutral" className="break-all">
+              <Badge variant="forest" className="break-all">
                 {row.action}
               </Badge>
             ),
@@ -136,7 +211,7 @@ export default async function AdminAuditLogsPage({
             header: "Entity",
             render: (row) => (
               <div className="min-w-0 text-xs">
-                <p className="font-semibold text-ink break-all">
+                <p className="break-all font-semibold text-ink">
                   {row.entity_type}
                 </p>
                 {row.entity_id && (
@@ -149,23 +224,56 @@ export default async function AdminAuditLogsPage({
           },
           {
             key: "summary",
-            header: "Summary",
-            render: (row) => (
-              <div className="min-w-0 space-y-0.5">
-                <p className="text-sm text-ink break-words">{row.summary}</p>
-                {row.actor_id && (
-                  <p className="text-xs font-mono text-muted">
-                    Actor: {row.actor_id.slice(0, 8)}
-                  </p>
-                )}
-              </div>
-            ),
+            header: "Summary & Metadata",
+            render: (row) => {
+              const actor = row.actor_id ? actorMap.get(row.actor_id) : null;
+              const hasMetadata =
+                row.metadata &&
+                typeof row.metadata === "object" &&
+                !Array.isArray(row.metadata) &&
+                Object.keys(row.metadata).length > 0;
+              return (
+                <div className="min-w-0 space-y-1">
+                  <p className="break-words text-sm text-ink">{row.summary}</p>
+                  {row.actor_id && (
+                    <p className="text-xs text-muted">
+                      Actor:{" "}
+                      {actor ? (
+                        <Link
+                          href={`/admin/members/${actor.id}`}
+                          className="font-semibold text-forest hover:underline"
+                        >
+                          {actor.full_name}
+                          {actor.membership_number
+                            ? ` (${actor.membership_number})`
+                            : ""}
+                        </Link>
+                      ) : (
+                        <span className="font-mono">
+                          {row.actor_id.slice(0, 8)}
+                        </span>
+                      )}
+                    </p>
+                  )}
+                  {hasMetadata && (
+                    <details className="text-xs">
+                      <summary className="cursor-pointer font-semibold text-muted hover:text-ink">
+                        Inspect metadata
+                      </summary>
+                      <pre className="mt-1 max-w-md overflow-x-auto rounded-lg border border-border bg-canvas p-2 font-mono text-[11px] text-ink">
+                        {JSON.stringify(row.metadata, null, 2)}
+                      </pre>
+                    </details>
+                  )}
+                </div>
+              );
+            },
           },
           {
             key: "timestamp",
             header: "Timestamp",
             render: (row) => (
-              <span className="text-xs text-muted whitespace-nowrap">
+              <span className="whitespace-nowrap text-xs text-muted">
                 {formatDateTime(row.created_at)}
               </span>
             ),
